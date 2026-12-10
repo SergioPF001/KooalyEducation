@@ -1,0 +1,14 @@
+# Escaneo de secretos (job `secretos` del CI). Usa las reglas de gitleaks y
+# solo exceptúa lo que por diseño lleva valores ficticios.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures de pruebas y archivos de ejemplo"
+paths = [
+  '''\.spec\.tsx?$''',
+  '''(^|/)backend/test/''',
+  '''\.env\.example$''',
+  '''package-lock\.json$''',
+]

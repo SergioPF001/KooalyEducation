@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kooaly | Integra a tu Colegio</title>
+    <meta name="description" content="Kooaly es la plataforma educativa que integra a tu colegio: portales para alumnos, docentes, familias y administración, con notas, tareas y pagos en línea." />
+    <!-- Dominio público: el mismo en src/seo.ts, robots.txt y sitemap.xml. -->
+    <link rel="canonical" href="https://kooalyedu.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#ffffff" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/kooaly-favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, LinkedIn, X). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kooaly" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:url" content="https://kooalyedu.com/" />
+    <meta property="og:title" content="Kooaly | Integra a tu Colegio" />
+    <meta property="og:description" content="Kooaly es la plataforma educativa que integra a tu colegio: portales para alumnos, docentes, familias y administración, con notas, tareas y pagos en línea." />
+    <meta property="og:image" content="https://kooalyedu.com/og-kooaly.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kooaly: integra a tu colegio en un solo lugar, con el portal de alumnos en la computadora y en el celular." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kooaly | Integra a tu Colegio" />
+    <meta name="twitter:description" content="Kooaly es la plataforma educativa que integra a tu colegio: portales para alumnos, docentes, familias y administración, con notas, tareas y pagos en línea." />
+    <meta name="twitter:image" content="https://kooalyedu.com/og-kooaly.jpg" />
+
+    <!-- Quién es Kooaly, para el panel de Google y el nombre del sitio en los resultados. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://kooalyedu.com/#organizacion",
+            "name": "Kooaly",
+            "alternateName": "KooalyEdu",
+            "url": "https://kooalyedu.com/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://kooalyedu.com/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "email": "soporte@kooalyedu.com",
+            "telephone": "+51 955 248 473",
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "telephone": "+51-955-248-473",
+              "contactType": "sales",
+              "areaServed": "PE",
+              "availableLanguage": "es"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://kooalyedu.com/#sitio",
+            "name": "Kooaly",
+            "alternateName": "KooalyEdu",
+            "url": "https://kooalyedu.com/",
+            "inLanguage": "es-PE",
+            "publisher": { "@id": "https://kooalyedu.com/#organizacion" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Kooaly",
+            "url": "https://kooalyedu.com/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, Android, iOS",
+            "inLanguage": "es-PE",
+            "description": "Plataforma educativa con portales para alumnos, docentes, familias y administración: cursos, tareas, notas, asistencia, mensajes y pagos en línea.",
+            "publisher": { "@id": "https://kooalyedu.com/#organizacion" },
+            "offers": [
+              { "@type": "Offer", "name": "Plan Mensual", "price": "400", "priceCurrency": "PEN" },
+              { "@type": "Offer", "name": "Plan Anual", "price": "4000", "priceCurrency": "PEN" }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <link rel="preload" href="/fonts/PlusJakartaSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p>Kooaly es la plataforma educativa que integra a tu colegio: portales para alumnos, docentes, familias y administración. Escríbenos a soporte@kooalyedu.com o al +51 955 248 473.</p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

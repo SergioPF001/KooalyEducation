@@ -1,0 +1,61 @@
+/* ════════════════════════════════════════════════════════════
+   Visor de PDF
+   ────────────────────────────────────────────────────────────
+   pdf.js trae su propia hoja para las páginas, la capa de texto
+   y los resaltados; acá solo se la acomoda al sistema. Las
+   páginas flotan sobre el lienzo con la sombra del portal en vez
+   del marco de pdf.js, y la búsqueda resalta con el ámbar de los
+   estados en lugar de su magenta.
+   ════════════════════════════════════════════════════════════ */
+
+.visor-pdf .pdfViewer {
+  padding-block: 16px 4px;
+}
+
+/* Solo el margen vertical: el horizontal lo reparte pdf.js cuando
+   pone dos páginas lado a lado, y pisarlo las amontona. */
+.visor-pdf .pdfViewer.removePageBorders .page {
+  margin-block: 0 16px;
+  box-shadow: var(--shadow-md);
+}
+
+/* pdf.js declara estas variables sobre el propio resaltado, así que
+   ponerlas en la capa de texto no alcanza: hay que llegar al mismo
+   elemento con más especificidad. */
+.visor-pdf .textLayer .highlight {
+  --highlight-bg-color: color-mix(in srgb, var(--color-warning) 32%, transparent);
+  --highlight-selected-bg-color: color-mix(in srgb, var(--color-action) 42%, transparent);
+}
+
+/* Donde se cruzan las dos barras Chrome pinta un cuadro blanco, que en
+   oscuro se ve como un parche. */
+.visor-pdf ::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
+/* ── Mano ────────────────────────────────────────────────────
+   Con la mano el documento se arrastra, así que la capa de texto
+   no debe atrapar el puntero ni empezar una selección. */
+.visor-pdf .con-mano {
+  cursor: grab;
+}
+
+.visor-pdf .con-mano.arrastrando {
+  cursor: grabbing;
+}
+
+.visor-pdf .con-mano .textLayer,
+.visor-pdf .con-mano .textLayer *,
+.visor-pdf .con-mano .annotationLayer,
+.visor-pdf .con-mano .annotationLayer * {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── Modo oscuro del documento ───────────────────────────────
+   Se invierte la página y se devuelve el matiz: el fondo pasa a
+   casi negro y las figuras conservan sus colores. No llega al
+   blanco puro para que el texto no encandile. */
+.visor-pdf .documento-oscuro canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}

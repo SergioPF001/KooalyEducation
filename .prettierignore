@@ -1,0 +1,9 @@
+# El backend tiene su propio estilo —comilla simple pero con punto y coma, que
+# es la convención de Nest— y su `.prettierrc` propio. Esta raíz fija el del
+# frontend, que va sin punto y coma; sin un archivo de configuración, prettier
+# caía en sus valores por defecto y reescribía los cuatro portales enteros.
+dist
+build
+node_modules
+coverage
+*.min.*

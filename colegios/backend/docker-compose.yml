@@ -1,0 +1,75 @@
+# Dependencias para desarrollo local: Postgres, Redis y PgBouncer.
+#
+# PgBouncer está aquí a propósito, aunque en local sobre: si el equipo se
+# acostumbra a desarrollar sin él, se escriben cosas que en producción rompen
+# —sentencias preparadas del lado del servidor, transacciones largas— y se
+# descubren tarde.
+#
+#   docker compose up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kooaly-postgres
+    environment:
+      POSTGRES_USER: kooaly
+      POSTGRES_PASSWORD: kooaly
+      POSTGRES_DB: kooaly
+      # El colegio es peruano: el ordenamiento de nombres importa en las nóminas.
+      LANG: es_PE.utf8
+      POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=es-PE'
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kooaly -d kooaly']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: kooaly-redis
+    # Memoria acotada y desalojo del menos usado: la caché nunca debe poder
+    # tumbar la instancia por consumo.
+    command: >
+      redis-server
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_datos:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: kooaly-pgbouncer
+    environment:
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_USER: kooaly
+      DB_PASSWORD: kooaly
+      DB_NAME: kooaly
+      # Modo transacción: la conexión vuelve al pool al cerrar cada
+      # transacción, no al cerrar la sesión. Es lo que permite que cuatro
+      # instancias con pool de 20 vivan con ~25 conexiones reales.
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: '500'
+      DEFAULT_POOL_SIZE: '25'
+      AUTH_TYPE: scram-sha-256
+    ports:
+      - '6432:5432'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_datos:
+  redis_datos:

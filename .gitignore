@@ -1,0 +1,106 @@
+# ---------------------------------------------
+# Dependencies
+# ---------------------------------------------
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# ---------------------------------------------
+# Build / Output
+# ---------------------------------------------
+dist/
+**/dist/
+dist-ssr/
+**/dist-ssr/
+build/
+out/
+
+# ---------------------------------------------
+# Environment files (keep examples)
+# ---------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
+
+# ---------------------------------------------
+# Logs
+# ---------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------------------------------------------
+# Test coverage
+# ---------------------------------------------
+coverage/
+**/coverage/
+*.lcov
+.nyc_output/
+
+# ---------------------------------------------
+# Caches / Tooling
+# ---------------------------------------------
+.vite/
+**/.vite/
+.eslintcache
+*.tsbuildinfo
+*.js.map
+*.d.ts.map
+
+# ---------------------------------------------
+# Local-only overrides
+# ---------------------------------------------
+*.local
+
+# ---------------------------------------------
+# IDE / Editor
+# ---------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.iml
+
+# ---------------------------------------------
+# OS files — macOS
+# ---------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+._*
+
+# ---------------------------------------------
+# OS files — Windows
+# ---------------------------------------------
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Archivos subidos por el almacen local; nunca al repositorio.
+colegios/backend/almacen/
+
+# Skills locales de Claude Code; son del entorno, no del proyecto.
+.claude/
+.agents/
+
+# Cuentas y estado de las pruebas de carga
+colegios/scripts/carga/salida/
+
+# Exportaciones de prueba de Expo (se generan al revisar el empaquetado)
+colegios/mobile/.expo-*check*/

@@ -1,0 +1,22 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    /* Las pruebas (`*.spec.ts`, jest-expo) usan los globales de Jest. */
+    "types": ["jest", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      /* El contrato HTTP es el mismo de los portales web: se importa con
+         `import type`, así que Metro nunca empaqueta código de la web. */
+      "@contrato": ["../packages/api/src/tipos.ts"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts",
+    "../packages/api/src/entorno.d.ts"
+  ]
+}

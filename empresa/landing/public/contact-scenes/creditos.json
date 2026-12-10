@@ -1,0 +1,20 @@
+{
+  "licencia": "https://www.pexels.com/license/",
+  "fotografias": [
+    {
+      "archivo": "aula-foto.webp",
+      "fotografo": "Alena Darmel",
+      "fuente": "https://www.pexels.com/photo/students-busy-using-laptops-in-the-classroom-7742816/"
+    },
+    {
+      "archivo": "direccion-foto.webp",
+      "fotografo": "Kindel Media",
+      "fuente": "https://www.pexels.com/photo/a-people-working-together-8301225/"
+    },
+    {
+      "archivo": "biblioteca-foto.webp",
+      "fotografo": "Antoni Shkraba",
+      "fuente": "https://www.pexels.com/photo/students-doing-their-classwork-together-5306450/"
+    }
+  ]
+}

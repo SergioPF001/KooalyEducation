@@ -1,0 +1,62 @@
+import { Controller, Get, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuthController } from './auth/auth.controller';
+import { AuthService } from './auth/auth.service';
+import { GuardiaSesion } from './auth/guardia';
+import { Publico } from './auth/sesion';
+import { Bd } from './bd/bd.service';
+import { CONFIG, leerConfig } from './config';
+import { CorreoService } from './correo/correo.service';
+import { EquipoController } from './equipo/equipo.controller';
+import { PagosController } from './pagos/pagos.controller';
+import { PagosService } from './pagos/pagos.service';
+import { RecordatoriosController } from './recordatorios/recordatorios.controller';
+import { RecordatoriosService } from './recordatorios/recordatorios.service';
+import { SolicitudesController } from './solicitudes/solicitudes.controller';
+import { SolicitudesService } from './solicitudes/solicitudes.service';
+import { CobrosController, SuscripcionesController } from './suscripciones/suscripciones.controller';
+import { SuscripcionesService } from './suscripciones/suscripciones.service';
+import { TicketsController } from './tickets/tickets.controller';
+import { TicketsService } from './tickets/tickets.service';
+
+@Controller('salud')
+class SaludController {
+  constructor(private readonly bd: Bd) {}
+
+  @Publico()
+  @Get()
+  async salud() {
+    await this.bd.uno('SELECT 1');
+    return { ok: true, servicio: 'empresa-api' };
+  }
+}
+
+@Module({
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 240 }])],
+  controllers: [
+    SaludController,
+    AuthController,
+    SolicitudesController,
+    SuscripcionesController,
+    CobrosController,
+    PagosController,
+    TicketsController,
+    RecordatoriosController,
+    EquipoController,
+  ],
+  providers: [
+    { provide: CONFIG, useFactory: leerConfig },
+    Bd,
+    CorreoService,
+    AuthService,
+    SolicitudesService,
+    SuscripcionesService,
+    PagosService,
+    TicketsService,
+    RecordatoriosService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: GuardiaSesion },
+  ],
+})
+export class AppModule {}

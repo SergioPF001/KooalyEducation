@@ -1,0 +1,30 @@
+{
+  "licencia": "https://www.pexels.com/license/",
+  "fotografias": [
+    {
+      "archivo": "aprendizaje-foto.webp",
+      "fotografo": "Gustavo Fring",
+      "fuente": "https://www.pexels.com/photo/teacher-helping-students-with-computer-problems-5621944/"
+    },
+    {
+      "archivo": "docentes-foto.webp",
+      "fotografo": "Pavel Danilyuk",
+      "fuente": "https://www.pexels.com/photo/a-teacher-using-a-laptop-on-her-desk-8423123/"
+    },
+    {
+      "archivo": "familias-foto.webp",
+      "fotografo": "August de Richelieu",
+      "fuente": "https://www.pexels.com/photo/mother-helping-her-daughter-with-homework-4260475/"
+    },
+    {
+      "archivo": "seguimiento-foto.webp",
+      "fotografo": "Mikael Blomkvist",
+      "fuente": "https://www.pexels.com/photo/a-group-of-people-discussing-a-chart-on-a-table-6476245/"
+    },
+    {
+      "archivo": "movil-foto.webp",
+      "fotografo": "George Pak",
+      "fuente": "https://www.pexels.com/photo/man-in-a-gray-sweatshirt-using-his-black-cell-phone-7972550/"
+    }
+  ]
+}

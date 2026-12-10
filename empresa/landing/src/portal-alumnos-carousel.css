@@ -1,0 +1,124 @@
+.students-carousel {
+  --student-card-width: clamp(280px, 21.6vw, 402px);
+  display: grid;
+  grid-template-columns: clamp(240px, 23vw, 396px) minmax(0, 1fr);
+  gap: clamp(32px, 3.2vw, 64px);
+  width: min(1504px, 100%);
+  margin: 120px auto 0;
+  padding-left: 64px;
+  color: #0e0e0d;
+}
+.students-carousel-intro h2 {
+  scroll-margin-top: 120px;
+  margin: 0;
+  font-size: clamp(44px, 3.72vw, 70px);
+  font-weight: 575;
+  line-height: 1.03;
+  letter-spacing: -.045em;
+}
+.students-carousel-intro h2 span { display: block; }
+.students-carousel-intro > p {
+  max-width: 397px;
+  margin: 26px 0 0;
+  color: #525252;
+  font-size: clamp(16px, 1.1vw, 20px);
+  font-weight: 450;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+}
+.students-carousel-controls { display: flex; gap: 12px; margin-top: 26px; }
+.students-carousel-controls button {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .06);
+  color: #0e0e0d;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+.students-carousel-controls button:hover:enabled { background: rgba(0, 0, 0, .12); }
+.students-carousel-controls button:disabled { opacity: .4; cursor: default; }
+.students-carousel-controls button:focus-visible, .students-carousel-track:focus-visible { outline: 2px solid #4169e1; outline-offset: 4px; }
+.students-carousel-track {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0 24px 4px 0;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.students-carousel-track::-webkit-scrollbar { display: none; }
+.students-carousel-card {
+  flex: 0 0 var(--student-card-width);
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.students-carousel-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 402 / 514.06;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #bfc1b9;
+}
+.students-carousel-image img {
+  position: absolute;
+  top: 15%;
+  left: 9%;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 70%;
+  border-radius: 6px;
+}
+.students-carousel-card figcaption {
+  margin-top: 16px;
+  color: #5e5e5c;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -.02em;
+}
+.students-carousel-card figcaption strong { color: #0e0e0d; font-weight: 600; }
+@media (max-width: 900px) {
+  .students-carousel { grid-template-columns: 240px minmax(0, 1fr); padding-left: 32px; }
+}
+@media (max-width: 650px) {
+  .students-carousel { --student-card-width: min(82vw, 360px); grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 72px; padding-left: 20px; }
+  .students-carousel-intro { padding-right: 20px; }
+  .students-carousel-intro h2 { max-width: 380px; font-size: 42px; }
+  .students-carousel-intro h2 span { display: inline; }
+  .students-carousel-intro h2 span:not(:last-child)::after { content: ' '; }
+  .students-carousel-intro > p { max-width: 360px; margin-top: 20px; }
+  .students-carousel-controls { margin-top: 22px; }
+  .students-carousel-controls button { width: 52px; height: 52px; }
+  .students-carousel-track { gap: 16px; padding-right: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .students-carousel-controls button { transition: none; }
+}
+
+/* Docentes: misma composición, con el carrusel a la izquierda. */
+.students-carousel--reversed {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 23vw, 396px);
+  padding-left: 0;
+  padding-right: 64px;
+}
+.students-carousel--reversed .students-carousel-intro { grid-column: 2; grid-row: 1; }
+.students-carousel--reversed .students-carousel-track { grid-column: 1; grid-row: 1; padding: 0 0 4px 24px; scroll-padding-left: 24px; }
+@media (max-width: 900px) {
+  .students-carousel--reversed { grid-template-columns: minmax(0, 1fr) 240px; padding-left: 0; padding-right: 32px; }
+}
+@media (max-width: 650px) {
+  .students-carousel--reversed { grid-template-columns: minmax(0, 1fr); padding-left: 20px; padding-right: 0; }
+  .students-carousel--reversed .students-carousel-intro { grid-column: 1; grid-row: 1; }
+  .students-carousel--reversed .students-carousel-track { grid-column: 1; grid-row: 2; padding: 0 20px 4px 0; scroll-padding-left: 0; }
+}

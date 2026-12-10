@@ -1,0 +1,80 @@
+{
+  "name": "kooaly-education",
+  "version": "1.0.0",
+  "description": "Kooaly Education: plataforma de la empresa (empresa/) y producto que se instala en cada colegio (colegios/)",
+  "private": true,
+  "workspaces": [
+    "colegios/backend",
+    "colegios/apps/*",
+    "colegios/packages/*",
+    "empresa/landing",
+    "empresa/api",
+    "empresa/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n colegios,empresa -c blue,red \"npm:dev:colegios\" \"npm:dev:empresa\"",
+    "dev:colegios": "concurrently -k -n backend,alumnos,padres,profesores,admin -c blue,green,magenta,yellow,cyan \"npm:dev:backend\" \"npm:dev:alumnos\" \"npm:dev:padres\" \"npm:dev:profesores\" \"npm:dev:admin\"",
+    "dev:backend": "npm run start:dev --workspace=backend",
+    "dev:alumnos": "npm run dev --workspace=portal-alumnos",
+    "dev:padres": "npm run dev --workspace=portal-padres",
+    "dev:profesores": "npm run dev --workspace=portal-profesores",
+    "dev:admin": "npm run dev --workspace=portal-admin",
+    "dev:network": "node colegios/scripts/limpiar-puertos-network.js && npm run build:backend && node colegios/scripts/iniciar-network.js",
+    "dev:backend:network": "npm run build:backend && npm run start:prod --workspace=backend",
+    "dev:alumnos:network": "npm run dev --workspace=portal-alumnos -- --mode network",
+    "dev:padres:network": "npm run dev --workspace=portal-padres -- --mode network",
+    "dev:profesores:network": "npm run dev --workspace=portal-profesores -- --mode network",
+    "dev:admin:network": "npm run dev --workspace=portal-admin -- --mode network",
+    "dev:movil": "npm run start --prefix colegios/mobile",
+    "movil": "node colegios/scripts/iniciar-movil.js",
+    "movil:instalar": "npm install --prefix colegios/mobile",
+    "db:migrar": "npm run migracion:correr --workspace=backend",
+    "db:semillas": "npm run semillas --workspace=backend",
+    "build:backend": "npm run build --workspace=backend",
+    "build:alumnos": "npm run build --workspace=portal-alumnos",
+    "build:padres": "npm run build --workspace=portal-padres",
+    "build:profesores": "npm run build --workspace=portal-profesores",
+    "build:admin": "npm run build --workspace=portal-admin",
+    "dev:empresa": "concurrently -k -n empresa-api,empresa-web,landing -c red,cyan,blueBright \"npm:dev:empresa:api\" \"npm:dev:empresa:web\" \"npm:dev:landing\"",
+    "dev:empresa:api": "npm run start:dev --workspace=empresa-api",
+    "dev:empresa:web": "npm run dev --workspace=empresa-web",
+    "dev:landing": "npm run dev --workspace=landing-page",
+    "empresa:migrar": "npm run migrar --workspace=empresa-api",
+    "empresa:crear-admin": "npm run crear-admin --workspace=empresa-api --",
+    "build:empresa:api": "npm run build --workspace=empresa-api",
+    "build:empresa:web": "npm run build --workspace=empresa-web",
+    "build:landing": "npm run build --workspace=landing-page",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cobertura": "vitest run --coverage",
+    "test:backend": "npm test --workspace=backend",
+    "test:empresa": "npm test --workspace=empresa-api",
+    "test:movil": "npm test --prefix colegios/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -b colegios/apps/portal-alumnos colegios/apps/portal-profesores colegios/apps/portal-padres colegios/apps/portal-admin empresa/web empresa/landing"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "overrides": {
+    "@nestjs/swagger": {
+      "js-yaml": "5.4.2"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  },
+  "devDependencies": {
+    "@nestjs/swagger": "11.4.7",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@vitest/coverage-v8": "^5.0.5",
+    "concurrently": "^9.2.4",
+    "exceljs": "4.4.0",
+    "express": "^5.1.0",
+    "http-proxy-middleware": "^3.0.5",
+    "jsdom": "^29.1.1",
+    "vitest": "^5.0.5"
+  }
+}

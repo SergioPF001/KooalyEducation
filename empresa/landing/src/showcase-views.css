@@ -1,0 +1,168 @@
+/* The two previews follow the student portal's cards, tokens and iconography. */
+.preview-schedule-view .preview-week-controls {
+  gap: 6px;
+}
+.preview-schedule-view .preview-week-select,
+.preview-schedule-view .preview-today,
+.preview-schedule-view .preview-week-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 650;
+}
+.preview-schedule-view .preview-week-select {
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 9px;
+  color: #253149;
+}
+.preview-schedule-view .preview-week-select svg { width: 12px; height: 12px; color: #65738d; }
+.preview-schedule-view .preview-week-select svg:last-child { margin-left: auto; }
+.preview-schedule-view .preview-today { padding: 0 10px; color: #426cd2; }
+.preview-schedule-view .preview-week-arrow { width: 26px; color: #fff; background: #4d6dde; }
+.preview-schedule-view .preview-week-arrow svg { width: 12px; height: 12px; }
+.preview-schedule-view .preview-calendar-grid {
+  background: repeating-linear-gradient(to bottom, #fff 0, #fff 39px, #e6eaf1 40px, #fff 41px, #fff 79px, #edf0f5 80px);
+}
+.preview-schedule-view .preview-day { gap: 0; }
+.preview-schedule-view .preview-day > .preview-schedule-block {
+  flex: none;
+  height: 82px;
+  padding: 6px;
+  border: 1px solid var(--schedule-border);
+  border-radius: 7px;
+  color: #26334c;
+  background: var(--schedule-background);
+  font-weight: 500;
+}
+.preview-schedule-view .preview-day > .preview-schedule-block + .preview-schedule-block,
+.preview-schedule-view .preview-day > .preview-schedule-break { margin-top: 31px; }
+.preview-schedule-view .preview-day .blue { --schedule-background: rgba(59,130,246,.12); --schedule-border: rgba(59,130,246,.22); --schedule-accent: #2563eb; }
+.preview-schedule-view .preview-day .green { --schedule-background: rgba(34,197,94,.12); --schedule-border: rgba(34,197,94,.22); --schedule-accent: #15803d; }
+.preview-schedule-view .preview-day .purple { --schedule-background: rgba(139,92,246,.12); --schedule-border: rgba(139,92,246,.22); --schedule-accent: #7c3aed; }
+.preview-schedule-view .preview-schedule-mode {
+  align-self: flex-start;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: var(--schedule-accent);
+  background: #ffffffbb;
+  font-size: 6px;
+  font-weight: 700;
+}
+.preview-schedule-view .preview-schedule-block strong { margin-top: 4px; color: #26334c; font-size: 8px; }
+.preview-schedule-view .preview-schedule-block small { margin-top: 3px; color: #56647c; font-size: 6px; }
+.preview-schedule-view .preview-schedule-teacher { display: flex; align-items: center; gap: 3px; overflow: hidden; margin-top: auto; color: #56647c; font-size: 6px; white-space: nowrap; }
+.preview-schedule-view .preview-schedule-teacher svg { width: 10px; height: 10px; flex: none; }
+.preview-schedule-view .preview-day > .preview-schedule-break { display: flex; flex: none; flex-direction: row; align-items: center; gap: 4px; height: 32px; border: 1px solid #efd2ae; color: #8c5915; background: #fff1dd; font-size: 7px; }
+.preview-schedule-view .preview-schedule-break svg { width: 11px; height: 11px; }
+.preview-schedule-summary { display: block; margin-top: 7px; color: #8190a2; font-size: 8px; }
+.preview-schedule-view .preview-schedule-aside,
+.preview-grades-view .preview-grade-aside { display: flex; flex-direction: column; gap: 12px; padding: 0; background: transparent; }
+.preview-schedule-aside section,
+.preview-grade-aside section { min-width: 0; padding: 14px; border-radius: 12px; background: #fff; }
+.preview-schedule-aside h4,
+.preview-grade-aside h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 9px; color: #253149; font-size: 10px; }
+.preview-schedule-aside h4 svg,
+.preview-grade-aside h4 svg { width: 14px; height: 14px; color: #4d71d7; }
+.preview-schedule-aside section > small { color: #8a96a8; font-size: 8px; }
+.preview-next-class { display: flex; align-items: center; gap: 6px; margin-top: 11px; }
+.preview-next-class > i { width: 3px; height: 25px; flex: none; border-radius: 3px; background: #22c55e; }
+.preview-next-class > i.purple { background: #8b5cf6; }
+.preview-next-class > span { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.preview-next-class strong { overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.preview-next-class small { color: #8995a6; font-size: 7px; }
+.preview-next-class b { color: #78869b; font-size: 7px; }
+.preview-attendance { display: flex; align-items: baseline; gap: 5px; }
+.preview-attendance strong { font-size: 23px; }
+.preview-attendance small { color: #7e899a; font-size: 8px; }
+.preview-attendance-bar { height: 5px; margin: 9px 0; overflow: hidden; border-radius: 99px; background: #e8ebf0; }
+.preview-attendance-bar i { display: block; width: 92%; height: 100%; background: #38b98c; }
+
+.preview-grades-view .preview-grade-layout { grid-template-columns: minmax(0,1fr) 24%; }
+.preview-grades-view .preview-search { max-width: 320px; }
+.preview-grades-view .preview-bimester { margin: 13px 0 10px; }
+.preview-grades-view .preview-bimester svg:first-child { width: 12px; height: 12px; color: #5272c7; }
+.preview-grades-view .preview-grade-courses { justify-content: center; gap: 7px; margin-bottom: 13px; }
+.preview-grades-view .preview-grade-courses span,
+.preview-phone-grades .preview-phone-course-chips span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.preview-grades-view .preview-grade-courses svg { width: 12px; height: 12px; }
+.preview-grades-view .preview-grade-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); justify-content: center; gap: 10px; max-width: 610px; margin: 0 auto; }
+.preview-grades-view .preview-grade-card { width: 100%; max-width: 200px; justify-self: center; }
+.preview-grade-card.preview-area-math .preview-grade-head > span { color: #4f46e5; background: #eeeffe; }
+.preview-grade-card.preview-area-communication .preview-grade-head > span { color: #e11d48; background: #fdecef; }
+.preview-grade-card.preview-area-science .preview-grade-head > span { color: #0e9f6e; background: #e6f6f0; }
+.preview-grade-head > span svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.preview-grade-aside section { padding: 14px; }
+.preview-grade-aside .preview-grade-average { display: flex; align-items: baseline; gap: 4px; }
+.preview-grade-aside .preview-grade-average strong { color: #263149; font-size: 25px; }
+.preview-grade-aside .preview-grade-average span { color: #8a96a8; font-size: 11px; }
+.preview-grade-aside .preview-grade-average b { margin-left: 2px; padding: 2px 5px; border-radius: 4px; color: #25844b; background: #e5f6ea; font-size: 8px; }
+.preview-grade-aside section > p { margin: 5px 0 0; color: #7d899b; font-size: 8px; line-height: 1.4; }
+.preview-grade-aside section > small { display: flex; justify-content: space-between; gap: 4px; margin-top: 8px; color: #78869b; font-size: 7px; line-height: 1.35; }
+.preview-grade-aside section > small b { color: #25844b; }
+
+.preview-phone-schedule .preview-phone-calendar { gap: 0; padding: 10px 6px 6px; }
+.preview-phone-calendar-top { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.preview-phone-calendar-top > div { display: flex; flex-direction: column; gap: 2px; }
+.preview-phone-calendar-top small { color: #8290a2; font-size: 6px; font-weight: 700; letter-spacing: .08em; }
+.preview-phone-calendar-top strong { font-size: 10px; }
+.preview-phone-calendar-top > span { padding: 4px 7px; border: 1px solid #4d6dde; border-radius: 6px; color: #4d6dde; font-size: 7px; }
+.preview-phone-schedule .preview-phone-week { align-items: center; gap: 1px; margin-top: 12px; }
+.preview-phone-schedule .preview-phone-week > svg { width: 9px; height: 9px; flex: none; color: #4d6dde; }
+.preview-phone-schedule .preview-phone-week > span { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 3px; font-size: 7px; }
+.preview-phone-schedule .preview-phone-week > span:first-of-type b { color: #fff; background: #4f72dc; }
+.preview-phone-schedule .preview-phone-week b { margin: 0; }
+.preview-phone-calendar-expand { align-self: center; width: 12px; height: 12px; margin-top: 7px; color: #5277d9; }
+.preview-phone-schedule .preview-phone-day > div { position: relative; gap: 5px; padding: 10px; }
+.preview-phone-schedule .preview-phone-day > div > span { color: #357b67; background: #e8f5f0; }
+.preview-phone-schedule .preview-phone-day strong { font-size: 10px; }
+.preview-phone-schedule .preview-phone-day small svg { width: 9px; height: 9px; }
+.preview-phone-class-arrow { position: absolute; top: 46%; right: 7px; width: 10px; height: 10px; color: #9ca7b5; }
+.preview-phone-grades .preview-phone-bimester { gap: 4px; justify-content: flex-start; }
+.preview-phone-grades .preview-phone-bimester svg:first-child { width: 10px; height: 10px; color: #5272c7; }
+.preview-phone-grades .preview-phone-bimester svg:last-child { width: 10px; height: 10px; margin-left: auto; }
+.preview-phone-grades .preview-phone-course-chips { justify-content: center; }
+.preview-phone-grades .preview-phone-course-chips svg { width: 9px; height: 9px; }
+.preview-phone-grades .preview-grade-card { width: 100%; }
+
+@media (max-width: 900px) {
+  .preview-grades-view .preview-grade-layout { grid-template-columns: 1fr; }
+  .preview-schedule-view .preview-schedule-aside,
+  .preview-grades-view .preview-grade-aside { display: none; }
+}
+
+@media (max-width: 650px) {
+  .preview-schedule-view .preview-week-select,
+  .preview-schedule-view .preview-today,
+  .preview-schedule-view .preview-week-arrow { height: 14px; font-size: 5px; }
+  .preview-schedule-view .preview-week-select { padding: 0 3px; }
+  .preview-schedule-view .preview-week-select svg,
+  .preview-schedule-view .preview-week-arrow svg { width: 7px; height: 7px; }
+  .preview-schedule-view .preview-today { padding: 0 4px; }
+  .preview-schedule-view .preview-week-arrow { width: 14px; }
+  .preview-schedule-view .preview-day > .preview-schedule-block { height: 38px; padding: 2px; border-radius: 3px; }
+  .preview-schedule-view .preview-day > .preview-schedule-block + .preview-schedule-block,
+  .preview-schedule-view .preview-day > .preview-schedule-break { margin-top: 12px; }
+  .preview-schedule-view .preview-schedule-mode { padding: 1px 2px; font-size: 3px; }
+  .preview-schedule-view .preview-schedule-block strong { margin-top: 2px; font-size: 4px; }
+  .preview-schedule-view .preview-schedule-block small { margin-top: 1px; font-size: 3px; }
+  .preview-schedule-view .preview-schedule-teacher { gap: 1px; font-size: 3px; }
+  .preview-schedule-view .preview-schedule-teacher svg { width: 4px; height: 4px; }
+  .preview-schedule-view .preview-day > .preview-schedule-break { height: 15px; gap: 1px; font-size: 3px; }
+  .preview-schedule-view .preview-schedule-break svg { width: 5px; height: 5px; }
+  .preview-schedule-summary { margin-top: 3px; font-size: 4px; }
+  .preview-grades-view .preview-search { max-width: 150px; }
+  .preview-grades-view .preview-bimester { margin: 5px 0 4px; }
+  .preview-grades-view .preview-bimester svg:first-child { width: 6px; height: 6px; }
+  .preview-grades-view .preview-grade-courses { gap: 3px; margin-bottom: 5px; }
+  .preview-grades-view .preview-grade-courses span { gap: 2px; padding: 3px 4px; font-size: 4px; }
+  .preview-grades-view .preview-grade-courses svg { width: 5px; height: 5px; }
+  .preview-grades-view .preview-grade-grid { gap: 4px; }
+  .preview-grade-head > span svg { width: 9px; height: 9px; }
+}

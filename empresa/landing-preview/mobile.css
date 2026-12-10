@@ -1,0 +1,6 @@
+@font-face{font-family:PlusJakartaSans_400Regular;src:url('../../colegios/mobile/node_modules/@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf')}
+@font-face{font-family:PlusJakartaSans_500Medium;src:url('../../colegios/mobile/node_modules/@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf')}
+@font-face{font-family:PlusJakartaSans_600SemiBold;src:url('../../colegios/mobile/node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf')}
+@font-face{font-family:PlusJakartaSans_700Bold;src:url('../../colegios/mobile/node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf')}
+html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#fff}#root{display:flex;flex-direction:column}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}

@@ -1,0 +1,28 @@
+{
+  "name": "@kooaly/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./vite/recursos-pdfjs.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "lucide-react": ">=0.500.0",
+    "react": "^19.0.0",
+    "react-router-dom": "^7.18.2"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2"
+  },
+  "dependencies": {
+    "@lottiefiles/dotlottie-react": "^0.19.16",
+    "docx-preview": "^0.4.0",
+    "jszip": "^3.10.1",
+    "pdfjs-dist": "^6.3.289",
+    "socket.io-client": "^4.8.3"
+  }
+}

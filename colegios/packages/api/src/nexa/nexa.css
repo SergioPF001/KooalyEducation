@@ -1,0 +1,33 @@
+/* ── «Nexa está pensando…»: la oruga ─────────────────────────
+   El texto se mueve como una oruga: cada letra sube un poco y
+   vuelve a bajar, una tras otra, y la joroba recorre la frase de
+   izquierda a derecha, sin parar, mientras Nexa prepara la
+   respuesta. La letra que está arriba se aclara, así la onda se
+   lee también en el color. El desfase entre letras lo pone el
+   componente (`animation-delay`, 55 ms por letra). Quien pide
+   menos movimiento ve el texto quieto, en gris.
+   ──────────────────────────────────────────────────────────── */
+@keyframes nexa-oruga {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+    color: var(--color-on-surface-variant);
+  }
+  25% {
+    transform: translateY(-4px);
+    color: var(--color-on-surface);
+  }
+}
+
+.nexa-oruga > [aria-hidden] {
+  display: inline-block;
+  color: var(--color-on-surface-variant);
+  animation: nexa-oruga 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexa-oruga > [aria-hidden] {
+    animation: none;
+  }
+}

@@ -1,0 +1,14 @@
+/* Debajo del menú (z-index 50): al abrirlo en el móvil, el menú queda encima. */
+.whatsapp-float{position:fixed;z-index:40;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#25d366;color:#fff;box-shadow:0 10px 24px #0e6b3238,0 2px 6px #0000001a;transition:transform .2s,background .2s,box-shadow .2s;animation:whatsapp-float-in .5s cubic-bezier(.22,1,.36,1) .6s backwards}
+.whatsapp-float svg{width:33px;height:33px}
+.whatsapp-float:hover{background:#1ebe5a;transform:translateY(-3px);box-shadow:0 14px 30px #0e6b3247,0 3px 8px #0000001f}
+.whatsapp-float:active{transform:translateY(0) scale(.95)}
+@keyframes whatsapp-float-in{from{opacity:0;transform:translateY(14px) scale(.85)}}
+@media (max-width:640px){
+  .whatsapp-float{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:54px;height:54px}
+  .whatsapp-float svg{width:30px;height:30px}
+}
+@media (prefers-reduced-motion:reduce){
+  .whatsapp-float{animation:none;transition:none}
+  .whatsapp-float:hover{transform:none}
+}

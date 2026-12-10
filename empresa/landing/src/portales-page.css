@@ -1,0 +1,18 @@
+.portals-page{min-height:100vh;padding:108px 28px 96px;background:#fff;color:#171715}
+.portals-hero{display:grid;grid-template-columns:1fr 1fr;width:min(1504px,100%);aspect-ratio:1504/802;margin:0 auto;overflow:hidden;border-radius:8px;background:#f5f5f2}
+.portals-hero-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0;padding:55px 64px}
+.portals-hero-kicker{color:#5e5e5c;font-size:15.6px;font-weight:600;line-height:24px}
+.portals-hero-copy h1{max-width:490px;margin:28px 0 0;color:#080808;font-size:clamp(38px,3.17vw,47.6px);font-weight:575;line-height:1.02;letter-spacing:-.045em}
+.portals-hero-description{max-width:475px;margin:27px 0 0;color:#525252;font-size:clamp(16px,1.32vw,19.8px);font-weight:450;line-height:1.32;letter-spacing:-.018em}
+.portals-hero .hero-chat{width:min(512px,100%);min-height:106px;margin:33px 0 0;padding:16px 20px 12px;border-color:#ecebea;border-radius:24px;background:rgba(255,255,255,.97);box-shadow:0 7px 15px rgba(0,0,0,.1),0 27px 27px rgba(0,0,0,.08),0 60px 36px rgba(0,0,0,.06),0 106px 43px rgba(0,0,0,.02)}
+.portals-hero .hero-chat label{font-size:15px;font-weight:450;color:#171715}
+.portals-hero .hero-chat-row{margin-top:17px}
+.portals-hero .hero-chat input{font-size:13.5px;color:#171715}
+.portals-device{position:relative;min-width:0;overflow:hidden;background:#101010}
+.portals-device-photo{display:block;width:100%;height:100%;object-fit:fill}
+.portals-admin-screen{position:absolute;top:17.05%;left:11%;width:89%;height:65.6%;overflow:hidden;border-radius:18px 0 0 18px;background:#f8f9fc;box-shadow:0 0 0 1px #0a0a0a25}
+.portals-admin-capture{position:absolute;top:0;left:0;width:165.3%;height:100%}
+.portals-admin-capture-image{display:block;width:100%;height:100%}
+.portals-page .school-logo-marquee{margin-top:48px}
+@media(max-width:1100px){.portals-page{padding:94px 20px 72px}.portals-hero{grid-template-columns:1fr;aspect-ratio:auto}.portals-hero-copy{padding:70px 7% 64px}.portals-hero-copy h1{max-width:600px}.portals-device{width:100%;aspect-ratio:752/802}.portals-device-photo{position:absolute;inset:0}}
+@media(max-width:620px){.portals-page{padding:82px 12px 60px}.portals-hero-copy{padding:53px 25px 55px}.portals-hero-kicker{font-size:13px}.portals-hero-copy h1{margin-top:20px;font-size:clamp(35px,9vw,47px)}.portals-hero-description{margin-top:21px;font-size:16px;line-height:1.45}.portals-hero .hero-chat{margin-top:27px;padding:15px 14px 10px}.portals-hero .hero-chat label{font-size:13px}.portals-hero .hero-chat-row{margin-top:13px}.portals-hero .hero-chat input{font-size:11px}.portals-admin-screen{border-radius:12px 0 0 12px}.portals-page .school-logo-marquee{margin-top:32px}}

@@ -1,0 +1,32 @@
+.portals-features{--feature-card-width:clamp(260px,24vw,440px);--feature-gap:18px;width:min(1504px,100%);margin:104px auto 0;color:#0e0e0d}
+.portals-features-heading{display:flex;align-items:end;justify-content:space-between;gap:32px;padding:0 64px 48px}
+.portals-features-heading h2{max-width:760px;margin:0;font-size:clamp(32px,3.15vw,47px);font-weight:575;line-height:1.03;letter-spacing:-.045em}
+.portals-features-controls{display:flex;gap:12px;flex:none}
+.portals-features-controls button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#f0f0f0;color:#171715;cursor:pointer;transition:background .2s ease,transform .2s ease}
+.portals-features-controls button:hover{background:#e4e4e4;transform:translateY(-2px)}
+.portals-features-controls button:disabled{opacity:.4;cursor:default;transform:none}
+.portals-features-controls button:focus-visible,.portals-feature-more:focus-visible{outline:2px solid #4169e1;outline-offset:3px}
+.portals-features-track{display:flex;gap:var(--feature-gap);width:100%;padding:0 64px 3px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding-inline-start:64px;overscroll-behavior-inline:contain}
+.portals-features-track::-webkit-scrollbar{display:none}
+.portals-feature-card{position:relative;flex:0 0 var(--feature-card-width);aspect-ratio:440/537;overflow:hidden;border-radius:16px;scroll-snap-align:start;isolation:isolate;background:#edede8}
+.portals-feature-card--dark{background:#141617;color:#fff}
+.portals-feature-card:nth-child(2){background:#ecfafb}
+.portals-feature-art{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;object-fit:cover}
+.portals-feature-card:nth-child(2) .portals-feature-art{transform:translateY(6%)}
+.portals-feature-copy{position:relative;z-index:1;padding:32px 32px 0}
+.portals-feature-copy h3,.portals-feature-copy p{margin:0;font-size:clamp(14px,1.05vw,16px);line-height:1.4;letter-spacing:-.015em}
+.portals-feature-copy h3{font-weight:650}
+.portals-feature-copy p{max-width:360px;color:#5e5e5c;font-weight:450}
+.portals-feature-card--dark .portals-feature-copy p{color:#c4c5c5}
+.portals-feature-more{position:absolute;right:24px;bottom:24px;z-index:3;display:grid;place-items:center;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.07);color:#171715;cursor:pointer;transition:transform .25s ease,background .25s ease}
+.portals-feature-more:hover{background:rgba(0,0,0,.14)}
+.portals-feature-more[aria-expanded="true"] svg{transform:rotate(45deg)}
+.portals-feature-more svg{transition:transform .25s ease}
+.portals-feature-card--dark .portals-feature-more{background:rgba(255,255,255,.19);color:#fff}
+.portals-feature-card--dark .portals-feature-more:hover{background:rgba(255,255,255,.28)}
+.portals-feature-detail{position:absolute;inset:auto 0 0;z-index:2;display:flex;align-items:center;min-height:40%;padding:34px 100px 34px 32px;background:rgba(248,248,246,.96);color:#252525;opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+.portals-feature-detail.is-open{opacity:1;transform:translateY(0);pointer-events:auto}
+.portals-feature-detail p{margin:0;font-size:16px;line-height:1.45}
+.portals-feature-card--dark .portals-feature-detail{background:rgba(21,23,24,.96);color:#f4f4f4}
+@media(max-width:700px){.portals-features{--feature-card-width:min(78vw,360px);--feature-gap:14px;margin-top:76px}.portals-features-heading{align-items:end;gap:16px;padding:0 12px 28px}.portals-features-heading h2{max-width:460px;font-size:clamp(30px,7vw,38px)}.portals-features-controls{gap:8px}.portals-features-controls button{width:38px;height:38px}.portals-features-controls svg{width:18px;height:18px}.portals-features-track{padding-right:12px;padding-left:12px;scroll-padding-inline-start:12px}.portals-feature-copy{padding:24px 22px 0}.portals-feature-copy h3,.portals-feature-copy p{font-size:14px}.portals-feature-more{right:17px;bottom:17px;width:46px;height:46px}.portals-feature-detail{padding:20px 68px 20px 22px}.portals-feature-detail p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.portals-features-controls button,.portals-feature-more,.portals-feature-more svg,.portals-feature-detail{transition:none}.portals-features-track{scroll-behavior:auto}}

@@ -1,0 +1,14 @@
+{
+  "name": "Kooaly",
+  "short_name": "Kooaly",
+  "description": "Plataforma educativa que integra a tu colegio: portales para alumnos, docentes, familias y administración.",
+  "lang": "es-PE",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,56 @@
+/*
+ * Botón arcoíris de Magic UI (magicui.design/docs/components/rainbow-button)
+ * llevado a CSS plano, con sus mismos colores, capas y animación: el degradado
+ * asoma por el borde inferior y brilla difuminado bajo el botón.
+ *   .rainbow-button          variante por defecto (botón oscuro)
+ *   .rainbow-button-outline  variante de contorno (botón claro)
+ * Cada botón puede cambiar su relleno con --rainbow-relleno (p. ej. al pasar
+ * el cursor) sin perder el degradado.
+ */
+.rainbow-button{
+  --color-1:oklch(66.2% .225 25.9);
+  --color-2:oklch(60.4% .26 302);
+  --color-3:oklch(69.6% .165 251);
+  --color-4:oklch(80.2% .134 225);
+  --color-5:oklch(90.7% .231 133);
+  --rainbow-arcoiris:linear-gradient(90deg,var(--color-1),var(--color-5),var(--color-3),var(--color-4),var(--color-2));
+  --rainbow-relleno:#121213;
+  position:relative;
+  border:.125rem solid transparent;
+  background-color:transparent;
+  background-image:
+    linear-gradient(var(--rainbow-relleno),var(--rainbow-relleno)),
+    linear-gradient(var(--rainbow-relleno) 50%,rgba(18,18,19,.6) 80%,rgba(18,18,19,0)),
+    var(--rainbow-arcoiris);
+  background-size:200%;
+  background-clip:padding-box,border-box,border-box;
+  background-origin:border-box;
+  color:#fff;
+  animation:rainbow var(--speed,2s) infinite linear;
+}
+.rainbow-button::before{
+  content:"";
+  position:absolute;
+  bottom:-20%;
+  left:50%;
+  z-index:0;
+  width:60%;
+  height:20%;
+  transform:translateX(-50%);
+  background-image:var(--rainbow-arcoiris);
+  background-size:200%;
+  filter:blur(.75rem);
+  animation:rainbow var(--speed,2s) infinite linear;
+  pointer-events:none;
+}
+.rainbow-button-outline{
+  --rainbow-relleno:#fff;
+  border:1px solid #e7e7e7;
+  border-bottom-color:transparent;
+  color:#111;
+}
+@keyframes rainbow{
+  0%{background-position:0%}
+  100%{background-position:200%}
+}
+@media(prefers-reduced-motion:reduce){.rainbow-button,.rainbow-button::before{animation:none}}

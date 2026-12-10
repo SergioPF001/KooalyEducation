@@ -1,0 +1,937 @@
+@import "tailwindcss";
+
+/* El paquete compartido queda fuera del escaneo que Tailwind hace por
+   omisión —solo mira este proyecto—, así que las clases de la pantalla de
+   acceso y demás piezas de `@kooaly/api` no llegaban a generarse: se veían
+   sin color ni ancho. Con esto entran en el mismo barrido. */
+@source "../../../packages/api/src";
+
+/* El tema oscuro se activa con la clase .dark en <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ════════════════════════════════════════════════════════════
+   DESIGN SYSTEM — Azul #2D6EF0
+   ────────────────────────────────────────────────────────────
+   Estética minimalista tipo Linear / Vercel / Raycast: lienzo
+   casi blanco, superficies elevadas en blanco puro, bordes de
+   1px, sombras muy suaves y una única familia de acento.
+
+   Cada token vive como variable CSS y, por estar dentro de
+   @theme, Tailwind genera su utilidad (bg-*, text-*, border-*…).
+   El bloque .dark redefine los mismos nombres, así que ningún
+   componente necesita variantes de tema.
+   ════════════════════════════════════════════════════════════ */
+
+/* `static` publica todas las variables aunque una utilidad no las use
+   todavía, para que el sistema esté disponible en CSS y en JS. */
+@theme static {
+  /* ── Escala de marca ──────────────────────────────────────
+     Azul 220°, anclado en 500 = #2D6EF0. */
+  --color-brand-50: #f0f5ff;
+  --color-brand-100: #dce8fe;
+  --color-brand-200: #bad0fc;
+  --color-brand-300: #8baff9;
+  --color-brand-400: #5c8ff5;
+  --color-brand-500: #2d6ef0;
+  --color-brand-600: #185adc;
+  --color-brand-700: #164bb6;
+  --color-brand-800: #173e8c;
+  --color-brand-900: #173169;
+  --color-brand-950: #111f40;
+
+  /* ── Escala neutra ────────────────────────────────────────
+     Grises fríos (220°, saturación mínima) para que convivan
+     con el azul sin virar a marrón. */
+  --color-gray-50: #f8f9fc;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #e4e7ed;
+  --color-gray-300: #d0d4dd;
+  --color-gray-400: #9ba2b0;
+  --color-gray-500: #717b8e;
+  --color-gray-600: #565f70;
+  --color-gray-700: #3e4656;
+  --color-gray-800: #29303d;
+  --color-gray-900: #191f29;
+  --color-gray-950: #0f121a;
+
+  /* ── Azul translúcido ─────────────────────────────────────
+     Para fondos de selección, hovers teñidos y anillos. */
+  --color-brand-a5: rgb(45 110 240 / 0.05);
+  --color-brand-a10: rgb(45 110 240 / 0.1);
+  --color-brand-a15: rgb(45 110 240 / 0.15);
+  --color-brand-a20: rgb(45 110 240 / 0.2);
+  --color-brand-a30: rgb(45 110 240 / 0.3);
+
+  /* ── Primario ─────────────────────────────────────────────
+     `primary` es el acento de texto e iconos: va un paso más
+     oscuro que la marca para llegar a 5.8:1 sobre blanco.
+     `action` es el relleno de los botones, donde manda el
+     color de marca. */
+  --color-primary: #185adc;
+  --color-primary-hover: #164bb6;
+  --color-primary-active: #173e8c;
+  --color-primary-disabled: #bad0fc;
+  --color-primary-dim: #164bb6;
+  --color-primary-container: #f0f5ff;
+  --color-primary-fixed: #f0f5ff;
+  --color-primary-fixed-dim: #dce8fe;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #164bb6;
+  --color-on-primary-fixed: #173169;
+  --color-on-primary-fixed-variant: #164bb6;
+  --color-inverse-primary: #8baff9;
+
+  /* ── Botón primario ───────────────────────────────────────*/
+  --color-action: #2d6ef0;
+  --color-action-hover: #185adc;
+  --color-action-active: #164bb6;
+  --color-action-disabled: #bad0fc;
+  --color-on-action: #ffffff;
+
+  /* ── Botón secundario ─────────────────────────────────────*/
+  --color-action-secondary: #ffffff;
+  --color-action-secondary-hover: #f2f4f7;
+  --color-action-secondary-active: #e4e7ed;
+  --color-action-secondary-border: #e4e7ed;
+  --color-on-action-secondary: #29303d;
+
+  /* ── Fondos ───────────────────────────────────────────────
+     background = lienzo, surface = pieza elevada, elevated =
+     lo que flota sobre una pieza (menús, paneles). */
+  --color-background: #f8f9fc;
+  --color-on-background: #191f29;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-hover: #f2f4f7;
+  --color-surface-dim: #e4e7ed;
+  --color-surface-bright: #ffffff;
+  --color-surface-variant: #e4e7ed;
+  --color-surface-tint: #2d6ef0;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fbfcfe;
+  --color-surface-container: #f2f4f7;
+  --color-surface-container-high: #e9ecf2;
+  --color-surface-container-highest: #e4e7ed;
+  --color-inverse-surface: #191f29;
+  --color-inverse-on-surface: #f8f9fc;
+
+  /* ── Texto ────────────────────────────────────────────────
+     text 13.6:1 · secondary 7.4:1 · muted 3.1:1 sobre surface. */
+  --color-text: #191f29;
+  --color-text-secondary: #565f70;
+  --color-text-muted: #9ba2b0;
+  --color-on-surface: #191f29;
+  --color-on-surface-variant: #717b8e;
+
+  /* ── Bordes ───────────────────────────────────────────────*/
+  --color-border: #e4e7ed;
+  --color-border-hover: #d0d4dd;
+  --color-border-active: #2d6ef0;
+  --color-outline: #9ba2b0;
+  --color-outline-variant: #e4e7ed;
+
+  /* ── Foco ─────────────────────────────────────────────────*/
+  --color-focus-ring: rgb(45 110 240 / 0.35);
+
+  /* ── Áreas de estudio ─────────────────────────────────────
+     Un color por área para los encabezados de curso: el glifo va
+     saturado y el fondo es su pastel del mismo matiz, para que se
+     lean como un par. El azul no entra acá: queda para el acento. */
+  --color-area-artes: #c026d3;
+  --color-area-artes-container: #fbf0fe;
+  --color-area-matematicas: #4f46e5;
+  --color-area-matematicas-container: #eeeffe;
+  --color-area-ciencias: #0e9f6e;
+  --color-area-ciencias-container: #e6f6f0;
+  --color-area-computacion: #0891b2;
+  --color-area-computacion-container: #e4f5fa;
+  --color-area-sociales: #b45309;
+  --color-area-sociales-container: #fdf1e3;
+  --color-area-comunicacion: #e11d48;
+  --color-area-comunicacion-container: #fdecef;
+
+  /* ── Estados ──────────────────────────────────────────────
+     Matices elegidos para convivir con el azul: verde frío,
+     ámbar quemado, rojo levemente rosado. */
+  --color-success: #0e9f6e;
+  --color-success-container: #e6f6f0;
+  --color-on-success: #ffffff;
+  --color-on-success-container: #076048;
+
+  --color-warning: #b45309;
+  --color-warning-container: #fdf1e3;
+  --color-on-warning: #ffffff;
+  --color-on-warning-container: #7c3d07;
+
+  --color-error: #e5484d;
+  --color-error-dim: #c93a3f;
+  --color-error-container: #fdecec;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #a31419;
+
+  --color-info: #2d6ef0;
+  --color-info-container: #f0f5ff;
+  --color-on-info: #ffffff;
+  --color-on-info-container: #164bb6;
+
+  /* Alias heredados: `tertiary` es el positivo y `secondary`
+     el acento frío de apoyo. */
+  --color-tertiary: #0e9f6e;
+  --color-tertiary-dim: #0b8a5f;
+  --color-tertiary-container: #e6f6f0;
+  --color-tertiary-fixed: #e6f6f0;
+  --color-tertiary-fixed-dim: #c7ece0;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #076048;
+  --color-on-tertiary-fixed: #05432f;
+  --color-on-tertiary-fixed-variant: #076048;
+
+  --color-secondary: #0e8fa5;
+  --color-secondary-dim: #0b7789;
+  --color-secondary-container: #e4f6f9;
+  --color-secondary-fixed: #e4f6f9;
+  --color-secondary-fixed-dim: #c2e9f0;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #075a68;
+  --color-on-secondary-fixed: #043d47;
+  --color-on-secondary-fixed-variant: #075a68;
+
+  /* ── Gráficos ─────────────────────────────────────────────
+     Categórica validada para daltonismo: azul de marca,
+     violeta, verde azulado y ámbar. */
+  --color-chart-1: #2d6ef0;
+  --color-chart-2: #7c5cff;
+  --color-chart-3: #0ea5a5;
+  --color-chart-4: #f2a20c;
+
+  /* Rampa ordinal (claro→oscuro) para anillos de progreso */
+  --color-ring-1: #bad0fc;
+  --color-ring-2: #5c8ff5;
+  --color-ring-3: #185adc;
+
+  /* ── Sombras ──────────────────────────────────────────────
+     Muy suaves: la jerarquía la marca el borde de 1px. */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 28px -8px rgb(16 24 40 / 0.12);
+  --shadow-xl: 0 24px 56px -16px rgb(16 24 40 / 0.18);
+
+  /* Border radius */
+  --radius-DEFAULT: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-full: 9999px;
+
+  /* Fonts */
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-label: "Plus Jakarta Sans", sans-serif;
+}
+
+/* ════════════════════════════════════════════════════════════
+   Tema oscuro
+   ────────────────────────────────────────────────────────────
+   Negro neutro, sin tinte de matiz: el fondo arranca en #09090B
+   y las superficies suben por pasos cortos hasta #29292A. El
+   color queda reservado al acento, que sigue siendo azul y se
+   aclara para sostener el contraste sobre fondo oscuro.
+   ════════════════════════════════════════════════════════════ */
+.dark {
+  /* Azul translúcido: se aclara el matiz para que el tinte se
+     lea sobre superficies oscuras. */
+  --color-brand-a5: rgb(92 143 245 / 0.06);
+  --color-brand-a10: rgb(92 143 245 / 0.12);
+  --color-brand-a15: rgb(92 143 245 / 0.18);
+  --color-brand-a20: rgb(92 143 245 / 0.24);
+  --color-brand-a30: rgb(92 143 245 / 0.34);
+
+  /* Primario */
+  --color-primary: #5c8ff5;
+  --color-primary-hover: #8baff9;
+  --color-primary-active: #bad0fc;
+  --color-primary-disabled: #24304a;
+  --color-primary-dim: #8baff9;
+  --color-primary-container: #16233c;
+  --color-primary-fixed: #16233c;
+  --color-primary-fixed-dim: #1d3054;
+  --color-on-primary: #0a1120;
+  --color-on-primary-container: #bad0fc;
+  --color-on-primary-fixed: #dce8fe;
+  --color-on-primary-fixed-variant: #bad0fc;
+  --color-inverse-primary: #185adc;
+
+  /* Botón primario */
+  --color-action: #2d6ef0;
+  --color-action-hover: #4d84f3;
+  --color-action-active: #6a9af6;
+  --color-action-disabled: #24304a;
+  --color-on-action: #ffffff;
+
+  /* Botón secundario */
+  --color-action-secondary: #151619;
+  --color-action-secondary-hover: #1e1f21;
+  --color-action-secondary-active: #28292a;
+  --color-action-secondary-border: #28292a;
+  --color-on-action-secondary: #f4f4f5;
+
+  /* Fondos — la escalera sube desde el fondo de página: cada paso
+     diferencia la superficie de la que tiene debajo. */
+  --color-background: #000000;
+  --color-on-background: #f4f4f5;
+  --color-surface: #0b0c0e;
+  --color-surface-elevated: #151619;
+  --color-surface-hover: #1e1f21;
+  --color-surface-dim: #000000;
+  --color-surface-bright: #28292a;
+  --color-surface-variant: #151619;
+  --color-surface-tint: #5c8ff5;
+  --color-surface-container-lowest: #0b0c0e;
+  --color-surface-container-low: #151619;
+  --color-surface-container: #1e1f21;
+  --color-surface-container-high: #28292a;
+  --color-surface-container-highest: #323133;
+  --color-inverse-surface: #f4f4f5;
+  --color-inverse-on-surface: #0b0c0e;
+
+  /* Texto — gris neutro, del mismo palo que las superficies.
+     Sobre surface: 17.8:1 el principal y 7.6:1 el variante. */
+  --color-text: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+  --color-on-surface: #f4f4f5;
+  --color-on-surface-variant: #a1a1aa;
+
+  /* Bordes */
+  --color-border: #28292a;
+  --color-border-hover: #323133;
+  --color-border-active: #5c8ff5;
+  --color-outline: #323133;
+  --color-outline-variant: #28292a;
+
+  /* Foco */
+  --color-focus-ring: rgb(92 143 245 / 0.45);
+
+  /* Áreas: el glifo se aclara y el pastel se convierte en un
+     tinte muy oscuro del mismo matiz. */
+  --color-area-artes: #e879f9;
+  --color-area-artes-container: #2e1233;
+  --color-area-matematicas: #818cf8;
+  --color-area-matematicas-container: #1b1c3d;
+  --color-area-ciencias: #34d399;
+  --color-area-ciencias-container: #0d2b22;
+  --color-area-computacion: #22d3ee;
+  --color-area-computacion-container: #0a2a33;
+  --color-area-sociales: #fbbf24;
+  --color-area-sociales-container: #33240a;
+  --color-area-comunicacion: #fb7185;
+  --color-area-comunicacion-container: #35141b;
+
+  /* Estados */
+  --color-success: #34d399;
+  --color-success-container: #0d2b22;
+  --color-on-success: #04231a;
+  --color-on-success-container: #9ceccd;
+
+  --color-warning: #fbbf24;
+  --color-warning-container: #33240a;
+  --color-on-warning: #2a1d06;
+  --color-on-warning-container: #fde68a;
+
+  --color-error: #ff6369;
+  --color-error-dim: #e5484d;
+  --color-error-container: #351417;
+  --color-on-error: #2b0b0d;
+  --color-on-error-container: #ffc9cb;
+
+  --color-info: #5c8ff5;
+  --color-info-container: #16233c;
+  --color-on-info: #0a1120;
+  --color-on-info-container: #bad0fc;
+
+  /* Alias heredados */
+  --color-tertiary: #34d399;
+  --color-tertiary-dim: #6ee7b7;
+  --color-tertiary-container: #0d2b22;
+  --color-tertiary-fixed: #0d2b22;
+  --color-tertiary-fixed-dim: #12402f;
+  --color-on-tertiary: #04231a;
+  --color-on-tertiary-container: #9ceccd;
+  --color-on-tertiary-fixed: #d1fae5;
+  --color-on-tertiary-fixed-variant: #9ceccd;
+
+  --color-secondary: #22c1da;
+  --color-secondary-dim: #5bd6e8;
+  --color-secondary-container: #0a2a31;
+  --color-secondary-fixed: #0a2a31;
+  --color-secondary-fixed-dim: #0f3d47;
+  --color-on-secondary: #032027;
+  --color-on-secondary-container: #a5e8f2;
+  --color-on-secondary-fixed: #d3f4f9;
+  --color-on-secondary-fixed-variant: #a5e8f2;
+
+  /* Gráficos — mismos matices, re-escalonados para fondo oscuro */
+  --color-chart-1: #5c8ff5;
+  --color-chart-2: #9b83ff;
+  --color-chart-3: #2cc0c0;
+  --color-chart-4: #f5b53c;
+
+  --color-ring-1: #1d3054;
+  --color-ring-2: #2d6ef0;
+  --color-ring-3: #8baff9;
+
+  /* Sombras: sobre fondo oscuro pesan más y difuminan menos */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 12px 28px -8px rgb(0 0 0 / 0.55);
+  --shadow-xl: 0 24px 56px -16px rgb(0 0 0 / 0.65);
+
+  color-scheme: dark;
+}
+
+* {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+/* ── Editor del foro (Tiptap) ────────────────────────────────
+   El contenido se ve como quedará publicado: mismas listas,
+   código y enlaces que pinta CuerpoForo. Va aquí y no en clases
+   porque la regla `*` de arriba no está en ninguna capa y le gana
+   a cualquier utilidad de Tailwind. */
+/* Sin contorno al enfocar: el campo se queda con su borde de siempre. Gana
+   por especificidad a la regla global `:focus-visible` de más abajo. */
+.editor-foro:focus,
+.editor-foro:focus-visible { outline: none; }
+.editor-foro > * + * { margin-top: 0.5rem; }
+.editor-foro ul { list-style: disc; padding-left: 1.25rem; }
+.editor-foro ol { list-style: decimal; padding-left: 1.25rem; }
+.editor-foro li + li { margin-top: 0.125rem; }
+.editor-foro strong { font-weight: 600; }
+.editor-foro a {
+  color: var(--color-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.editor-foro code {
+  border-radius: 0.25rem;
+  background: var(--color-surface-container);
+  padding: 0.125rem 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+.editor-foro pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--color-surface-container);
+  padding: 0.625rem 0.875rem;
+  font-size: 13px;
+  line-height: 1.25rem;
+}
+.editor-foro pre code { background: none; padding: 0; font-size: inherit; }
+.editor-foro img {
+  display: block;
+  max-height: 20rem;
+  max-width: 100%;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.5rem;
+  object-fit: contain;
+}
+.editor-foro img.ProseMirror-selectednode { outline: 2px solid var(--color-primary); }
+
+/* ── Iconos (Material Symbols) ───────────────────────────────
+   Las páginas del portal rotulan con la fuente de iconos de Material.
+   Se deja el mismo eje de peso que traía para que el trazo case con
+   el de los iconos del rail lateral. */
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+/* Anillo de foco único para todo el portal */
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Los campos de escritura y los desplegables ya marcan el foco con su propio
+   borde, a ras del control (`focus:border-primary`, o `focus-within` en su
+   envoltorio), así que el anillo separado les dibujaba encima un segundo
+   contorno más claro. Las casillas y los radios sí lo conservan: es lo único
+   que les señala el foco. */
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+.ghost-border:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ── Realce de tarjeta ───────────────────────────────────────
+   La tarjeta sube con un impulso corto y vuelve deslizándose más
+   lento, que es lo que hace que el gesto se sienta fluido y no un
+   salto. La curva de entrada tiene un rebote mínimo (1.3) para que
+   el arranque no se lea plano.
+   ──────────────────────────────────────────────────────────── */
+.tarjeta-realce {
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease-out;
+}
+
+.tarjeta-realce:hover {
+  transform: translateY(-2.5px) scale(1.008);
+  box-shadow: var(--shadow-lg);
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    box-shadow 240ms ease-out,
+    border-color 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-realce,
+  .tarjeta-realce:hover {
+    transform: none;
+    transition: border-color 200ms ease-out;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Scrollbar discreta, acorde a la escala neutra del diseño.
+   El borde transparente del pulgar es el que fija su grosor visible: la pista
+   mide 12px y el borde le come 3px por lado, así que se ve una barra de 6px.
+   El color sale de `outline` rebajado con `color-mix`, así sigue al tema sin
+   necesitar un token propio y queda apenas insinuado en reposo. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-outline) 30%, transparent);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-outline) 55%, transparent);
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* ── Barra de desplazamiento con flechas ─────────────────────
+   Chrome esconde los botones de la barra en cuanto se estiliza
+   `::-webkit-scrollbar`, así que hay que devolverlos a mano. Va
+   como clase y no en la regla base para no cambiar de golpe todas
+   las barras del portal: se aplica solo donde se pide.
+   ──────────────────────────────────────────────────────────── */
+.scroll-con-flechas::-webkit-scrollbar-button:single-button {
+  display: block;
+  height: 12px;
+  width: 12px;
+  background-repeat: no-repeat;
+  background-position: center;
+  /* El botón no puede pasar de los 12px que mide la pista, así que el
+     triángulo se agranda hasta llenarlo. */
+  background-size: 12px 12px;
+}
+
+/* Los dobles (los dos botones juntos en un extremo) no se usan. */
+.scroll-con-flechas::-webkit-scrollbar-button:double-button {
+  display: none;
+}
+
+.scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c9ced9' d='M12 5 22 19 2 19Z'/%3E%3C/svg%3E");
+}
+
+.scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c9ced9' d='M12 19 2 5 22 5Z'/%3E%3C/svg%3E");
+}
+
+.scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:decrement:hover,
+.scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:increment:hover {
+  background-color: var(--color-surface-container);
+}
+
+/* En oscuro el gris del trazo se aclara para seguir leyéndose. */
+.dark .scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23323133' d='M12 5 22 19 2 19Z'/%3E%3C/svg%3E");
+}
+
+.dark .scroll-con-flechas::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23323133' d='M12 19 2 5 22 5Z'/%3E%3C/svg%3E");
+}
+
+/* ── Sombra de los modales ───────────────────────────────────
+   En claro alcanza con una sombra oscura. En oscuro esa sombra cae
+   sobre un fondo casi negro y no se ve nada: ahí el panel se despega
+   con un halo blanco tenue, que hace de contorno sin ser un borde.
+   ──────────────────────────────────────────────────────────── */
+.sombra-modal {
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+.dark .sombra-modal {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 8px 40px -6px rgb(255 255 255 / 0.14),
+    0 0 80px -20px rgb(255 255 255 / 0.1);
+}
+
+/* ── Transición de tema (AnimatedThemeToggler de MagicUI) ────
+   El componente anima ::view-transition-new(root) por JS; hay que
+   desactivar la animación por defecto para que no se superponga.
+   ──────────────────────────────────────────────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Fija el clip inicial para que Firefox no pinte el tema nuevo
+   sin recortar entre el snapshot y el arranque de la animación. */
+html[data-magicui-theme-vt="active"]::view-transition-new(root) {
+  clip-path: var(--magicui-theme-vt-clip-from);
+}
+
+/* ── Brillo viajero para etiquetas de novedad ────────────────
+   Una banda blanca recorre el texto de izquierda a derecha, solo
+   mientras el mouse está sobre la tarjeta (.group). El color base
+   es el propio del texto (currentColor), así sirve para cualquier
+   novedad: matrícula, últimos cupos, sin cupos.
+   ──────────────────────────────────────────────────────────── */
+@keyframes kooaly-shine {
+  0% {
+    background-position: 180% center;
+  }
+  100% {
+    background-position: -80% center;
+  }
+}
+
+.group:hover .shine-hover {
+  background-image: linear-gradient(
+    100deg,
+    currentColor 0%,
+    currentColor 43%,
+    #ffffff 50%,
+    currentColor 57%,
+    currentColor 100%
+  );
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: kooaly-shine 3.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .shine-hover {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* ── Panel de revisión de notas ──────────────────────────────
+   Entra desde abajo con la misma curva que el resto del portal. */
+@keyframes reviewPanelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.review-panel-animate {
+  animation: reviewPanelFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-panel-animate {
+    animation: none;
+  }
+}
+
+/* Botón "Unirse a la Clase" — toma el relleno de acción del sistema. */
+.btn-live-ilustracion {
+  background-color: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.btn-live-ilustracion:hover {
+  background-color: var(--color-action-hover);
+}
+
+/* ── Aura de clase en vivo ───────────────────────────────────
+   El distintivo de fondo de todo lo que se está transmitiendo:
+   la tarjeta del inicio y la cabecera del curso. Son dos capas.
+
+   1. Un degradado fijo que baja del azul de marca al fondo de la
+      tarjeta (blanco en claro, casi negro en oscuro). Es el que
+      sostiene el color aunque el sistema pida menos movimiento.
+   2. Dos manchas azules desenfocadas que derivan muy despacio,
+      con una máscara que las apaga antes del borde inferior. El
+      desenfoque es lo que las funde entre sí y con el degradado,
+      así el azul se lee sólido arriba y se disuelve abajo.
+
+   `--aura-alto` regula hasta dónde llega el tinte: por defecto
+   dos tercios de la caja (tarjeta), y la página del curso lo fija
+   en píxeles para teñir solo la cabecera.
+   ──────────────────────────────────────────────────────────── */
+:where(.aura-en-vivo) {
+  /* Van en `:where` (especificidad cero) para que una utilidad suelta
+     como `[--aura-alto:460px]` pueda pisarlas desde el marcado. */
+  --aura-alto: 66%;
+  --aura-tinte: var(--color-brand-500);
+  --aura-mancha-1: var(--color-brand-400);
+  --aura-mancha-2: var(--color-brand-600);
+  --aura-opacidad: 1;
+}
+
+.aura-en-vivo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--aura-tinte) 45%, transparent) 0%,
+    color-mix(in srgb, var(--aura-tinte) 20%, transparent) 40%,
+    transparent 78%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% var(--aura-alto);
+  background-position: top center;
+}
+
+/* El contenido se levanta por encima de las manchas. */
+.aura-en-vivo > * {
+  position: relative;
+  z-index: 1;
+}
+
+.aura-en-vivo::before {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  right: -20%;
+  height: var(--aura-alto);
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--aura-opacidad);
+  background-image:
+    radial-gradient(
+      42% 60% at 26% 42%,
+      color-mix(in srgb, var(--aura-mancha-1) 85%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      38% 55% at 74% 26%,
+      color-mix(in srgb, var(--aura-mancha-2) 65%, transparent) 0%,
+      transparent 72%
+    );
+  filter: blur(38px);
+  /* Sin esta máscara el desenfoque corta en seco contra el borde
+     de abajo y se ve la línea del recorte. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+  animation: aura-deriva 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes aura-deriva {
+  0% {
+    transform: translate3d(-5%, -3%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.2);
+  }
+  100% {
+    transform: translate3d(-2%, 1%, 0) scale(1.1);
+  }
+}
+
+/* En oscuro el azul pesa mucho más sobre el fondo negro: se baja
+   el tinte y se aclaran las manchas para que no tape el texto. */
+.dark .aura-en-vivo {
+  --aura-tinte: var(--color-brand-600);
+  --aura-mancha-1: var(--color-brand-500);
+  --aura-mancha-2: var(--color-brand-700);
+  --aura-opacidad: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-en-vivo::before {
+    animation: none;
+  }
+}
+
+/* ── Cinta infinita ──────────────────────────────────────────
+   La pista lleva dos copias de la misma lista y se corre media
+   pista: al terminar la primera, la segunda cae justo donde
+   arrancó y el bucle se cierra sin salto.
+
+   La máscara de los bordes es lo que hace que las etiquetas
+   aparezcan y se apaguen en vez de cortarse contra el canto.
+   ──────────────────────────────────────────────────────────── */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.marquee-pista {
+  display: flex;
+  width: max-content;
+  animation: marquee-desliz var(--marquee-duracion, 40s) linear infinite;
+  will-change: transform;
+}
+
+/* Se frena para poder leer y pulsar una etiqueta, con el mouse
+   encima o con el foco dentro. */
+.marquee:hover .marquee-pista,
+.marquee:focus-within .marquee-pista {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-desliz {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+
+  .marquee-pista {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PUNTOS DE «ESTÁ ESCRIBIENDO»
+   ────────────────────────────────────────────────────────────
+   Tres puntos que suben y bajan en cadena, como una oruga: cada
+   uno arranca un tercio de ciclo después del anterior, así que
+   la onda recorre el grupo de izquierda a derecha.
+   ════════════════════════════════════════════════════════════ */
+
+.puntos-escribiendo > span {
+  animation: oruga 1.2s infinite ease-in-out;
+}
+
+.puntos-escribiendo > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.puntos-escribiendo > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes oruga {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puntos-escribiendo > span {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* ── Reflejo del ícono de una tarjeta ────────────────────────
+   Un destello blanco cruza el cuadro del ícono en diagonal, de la
+   esquina superior izquierda a la inferior derecha, cada vez que el
+   mouse entra en la cabecera de la tarjeta (.group). Va en un
+   pseudoelemento para no tocar el glifo ni su color.
+   ──────────────────────────────────────────────────────────── */
+@keyframes reflejo-icono {
+  from {
+    transform: translate(-110%, -110%);
+  }
+  to {
+    transform: translate(110%, 110%);
+  }
+}
+
+.reflejo-icono {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.reflejo-icono::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 65%
+  );
+  transform: translate(-110%, -110%);
+}
+
+.group:hover .reflejo-icono::after {
+  animation: reflejo-icono 700ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .reflejo-icono::after {
+    animation: none;
+  }
+}

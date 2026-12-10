@@ -1,0 +1,13 @@
+import { usuario, actor } from './demo';
+export const useSesion = () => ({ usuario, actor, portal: 'alumno', puede: () => true, revalidar: async () => {} });
+export const usePreferenciaTema = () => 'claro';
+export const elegirTema = () => {};
+export const useSalaUsuario = () => {};
+export const useSala = () => {};
+export const renovarSesion = async () => usuario;
+export const setStringAsync = async () => {};
+export const launchImageLibraryAsync = async () => ({ canceled: true });
+export const compartirArchivo = async () => {};
+export const subirArchivo = async () => {};
+export const descargarArchivo = async () => {};
+export const fuenteArchivo = (url: string) => ({ uri: url === 'demo-nexa' ? new URL('../../colegios/mobile/assets/nexa/nexa-icono-quieto.webp', import.meta.url).href : url });

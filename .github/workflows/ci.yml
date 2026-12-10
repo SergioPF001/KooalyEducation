@@ -1,0 +1,158 @@
+# Integración continua: nada llega a main sin pasar tipos, lint, pruebas y build.
+#
+# Un trabajo por empaquetador y uno para la plataforma de la empresa, en paralelo. Si uno falla, los otros
+# siguen y se ve todo lo roto de una vez.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Un push nuevo a la misma rama cancela la corrida anterior: solo importa la última.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secretos:
+    name: Secretos en el código
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Revisa los commits del push o del PR: una clave que se cuele frena el
+      # CI antes de que llegue a main. Configuración en `.gitleaks.toml`.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  web:
+    name: Web (portales y paquete compartido)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Tipos (strict)
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint --workspace=portal-alumnos --workspace=portal-profesores --workspace=portal-padres --workspace=portal-admin
+
+      - name: Pruebas con cobertura
+        run: npm run test:cobertura
+
+      - name: Build de producción
+        run: |
+          npm run build:alumnos
+          npm run build:profesores
+          npm run build:padres
+          npm run build:admin
+
+      - name: Guardar el informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-web
+          path: coverage/
+          if-no-files-found: ignore
+
+  backend:
+    name: Backend (NestJS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Redis efímero para `seguridad-redis.integration.spec.ts`. La prueba de
+    # PostgreSQL (`PROBAR_MIGRACION_CATALOGOS`) queda fuera a propósito: lee el
+    # `.env` versionado y podría conectarse a una base real.
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Sin `--fix` (el script `lint` lo lleva) y sin la regla de formato: hay
+      # ~360 avisos de Prettier pendientes. Tras `npm run format --workspace=backend`
+      # se quita el `--rule`.
+      - name: Lint
+        working-directory: colegios/backend
+        run: npx eslint "{src,apps,libs,test}/**/*.ts" --rule "prettier/prettier: off"
+
+      - name: Build
+        run: npm run build:backend
+
+      - name: Pruebas
+        run: npm test --workspace=backend -- --ci
+        env:
+          SEGURIDAD_REDIS_PRUEBAS_URL: redis://localhost:6379
+
+  empresa:
+    name: Empresa (API, panel y landing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Tipos de la API
+        run: npm run typecheck --workspace=empresa-api
+
+      - name: Lint del panel
+        run: npm run lint --workspace=empresa-web
+
+      - name: Pruebas de la API
+        run: npm run test:empresa -- --ci
+
+      - name: Build
+        run: |
+          npm run build:empresa:api
+          npm run build:empresa:web
+          npm run build:landing
+
+  movil:
+    name: App móvil (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: colegios/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: colegios/mobile/package-lock.json
+      - run: npm ci
+
+      - name: Tipos
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Pruebas
+        run: npx jest --ci
