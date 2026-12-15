@@ -47,6 +47,8 @@ COPY colegios/packages/api colegios/packages/api
 COPY colegios/apps/portal-alumnos colegios/apps/portal-alumnos
 COPY empresa/web empresa/web
 COPY empresa/landing empresa/landing
+# Los datos ficticios de la demostración animada.
+COPY empresa/landing-preview/demo.ts empresa/landing-preview/
 ARG SITIO=https://kooalyedu.com
 RUN cd empresa/web && VITE_BASE=/panel/ VITE_LANDING_URL="$SITIO" npx vite build
 RUN cd empresa/landing && VITE_EMPRESA_URL=/panel npx vite build

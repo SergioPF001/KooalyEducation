@@ -17,7 +17,7 @@ Los portales de los colegios no se instalan aquí. De `colegios/` solo se leen, 
 cd /var/lib/proyectos
 git clone --filter=blob:none --sparse https://github.com/SergioPF001/KooalyEducation.git
 cd KooalyEducation
-git sparse-checkout set --no-cone '/package.json' '/package-lock.json' '/empresa/' '!/empresa/landing-preview/' \
+git sparse-checkout set --no-cone '/package.json' '/package-lock.json' '/empresa/' \
   '/colegios/packages/api/' '/colegios/apps/portal-alumnos/' '/colegios/apps/*/package.json' '/colegios/backend/package.json'
 
 cd empresa/despliegue

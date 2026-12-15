@@ -9,6 +9,7 @@
 !empresa/api/**
 !empresa/web/**
 !empresa/landing/**
+!empresa/landing-preview/demo.ts
 !empresa/despliegue/web/**
 **/node_modules
 **/dist
