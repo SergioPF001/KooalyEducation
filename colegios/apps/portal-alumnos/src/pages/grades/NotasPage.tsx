@@ -472,7 +472,7 @@ function FilaPanel({
       className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-primary-container"
     >
       <span className="min-w-0 flex-1 transition-transform duration-200 group-hover:translate-x-1">
-        <span className="block truncate text-[13px] font-semibold leading-[18px] text-on-surface">
+        <span className="block truncate text-[13px] font-semibold leading-[18px] text-on-surface transition-colors group-hover:text-primary">
           {titulo}
         </span>
         <span className="block truncate text-[11px] font-normal leading-4 text-on-surface-variant">

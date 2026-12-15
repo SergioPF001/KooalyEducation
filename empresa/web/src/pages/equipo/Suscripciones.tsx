@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BellRing, CreditCard, Globe, Pause, Play, Receipt, Rocket, Server, XCircle } from 'lucide-react'
+import { ArrowLeft, BellRing, CircleCheck, CreditCard, Globe, Pause, Play, Receipt, Rocket, Server, Wallet, XCircle } from 'lucide-react'
 import { api, mensajeAmable } from '../../lib/api'
 import { useDatos } from '../../lib/usarDatos'
 import { ESTADO_SUSCRIPCION, NOMBRE_PLAN, NOMBRE_PORTAL, fecha, fechaHora, diasHasta, soles, textoDias } from '../../lib/formato'
 import type { EstadoSuscripcion, Portal, ResumenSuscripcion, Suscripcion } from '../../lib/tipos'
-import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Ficha, Insignia, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
+import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Ficha, Insignia, Metrica, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
 import { Linea } from '../../components/Seguimiento'
 import { TablaCobros } from '../cliente/Suscripcion'
 import { describirAviso } from './Ajustes'
@@ -24,16 +24,24 @@ export function Suscripciones() {
   const [parametros, setParametros] = useSearchParams()
   const filtro = (parametros.get('estado') ?? '') as EstadoSuscripcion | ''
   const { datos, cargando, error } = useDatos<ResumenSuscripcion[]>(filtro ? `/suscripciones?estado=${filtro}` : '/suscripciones')
+  const { datos: listadoCompleto } = useDatos<ResumenSuscripcion[]>(filtro ? '/suscripciones' : null)
+  const todas = (filtro ? listadoCompleto : datos) ?? []
   return (
     <>
       <Encabezado titulo="Suscripciones" descripcion="Instituciones contratadas, su implementación y sus pagos." />
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo="Total de suscripciones" valor={todas.length} detalle="Planes registrados" icono={<CreditCard size={20} />} tono="violeta" />
+        <Metrica titulo="Activas" valor={todas.filter(s => s.estado === 'activa').length} detalle="Con portales entregados" icono={<CircleCheck size={20} />} tono="azul" />
+        <Metrica titulo="En implementación" valor={todas.filter(s => s.estado === 'en_implementacion').length} detalle="Configuración en curso" icono={<Server size={20} />} tono="naranja" />
+        <Metrica titulo="Por pagar" valor={todas.filter(s => s.estado === 'pendiente_pago').length} detalle="Esperando primer pago" icono={<Wallet size={20} />} tono="rosa" />
+      </div>
+      <div className="mb-5 flex flex-wrap gap-2" aria-label="Filtrar suscripciones">
         {FILTROS.map(([k, v]) => (
           <button
             key={k}
             type="button"
             onClick={() => setParametros(k ? { estado: k } : {})}
-            className={unir('rounded-full px-3.5 py-1.5 text-sm font-medium', filtro === k ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
+            className={unir('rounded-[8px] px-3.5 py-1.5 text-sm font-medium', filtro === k ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
           >
             {v}
           </button>
@@ -45,10 +53,10 @@ export function Suscripciones() {
       ) : !datos?.length ? (
         <Vacio icono={<CreditCard size={28} strokeWidth={1.75} />} titulo="No hay suscripciones en esta vista" texto="Aparecen al aprobar una solicitud." />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-outline-variant bg-surface">
+        <div className="overflow-x-auto rounded-[9px] border border-outline-variant bg-surface">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-outline-variant text-left text-xs text-on-surface-variant">
+              <tr className="border-b border-outline-variant bg-surface-container-low text-left text-xs text-on-surface-variant">
                 <th className="px-5 py-3 font-medium">Institución</th>
                 <th className="px-3 py-3 font-medium">Plan</th>
                 <th className="px-3 py-3 font-medium">Pagado hasta</th>
@@ -150,6 +158,12 @@ export function SuscripcionEquipo() {
       <div className="mb-5 flex flex-col gap-3">
         {fallo && !dialogo && <Aviso tono="error">{fallo}</Aviso>}
         {aviso && <Aviso tono="exito">{aviso}</Aviso>}
+        {s.cancelar_al_vencer && (
+          <Aviso tono="aviso" titulo={`El cliente programó la cancelación para el ${fecha(s.vence_en)}`}>
+            {s.motivo_cancelacion}
+          </Aviso>
+        )}
+        {s.estado === 'cancelada' && s.motivo_cancelacion && <Aviso tono="aviso" titulo="Motivo de la cancelación">{s.motivo_cancelacion}</Aviso>}
         {s.estado === 'pendiente_pago' && <Aviso tono="info">Esperando el primer pago del cliente. Si pagó por transferencia u otro medio, regístralo en la tabla de cobros.</Aviso>}
       </div>
 
@@ -173,7 +187,7 @@ export function SuscripcionEquipo() {
                   {s.pasos.map((p) => (
                     <li key={p.clave}>
                       <label className="flex cursor-pointer items-center gap-3 text-sm">
-                        <input type="checkbox" disabled={!editable} checked={Boolean(impl.pasos[p.clave])} onChange={(e) => setImpl({ ...impl, pasos: { ...impl.pasos, [p.clave]: e.target.checked } })} className="h-4 w-4 accent-[#0e9f6e]" />
+                        <input type="checkbox" disabled={!editable} checked={Boolean(impl.pasos[p.clave])} onChange={(e) => setImpl({ ...impl, pasos: { ...impl.pasos, [p.clave]: e.target.checked } })} className="h-4 w-4 accent-[#111]" />
                         {p.titulo}
                       </label>
                     </li>
@@ -212,13 +226,13 @@ export function SuscripcionEquipo() {
               acciones={(c) =>
                 c.estado === 'pendiente' && (
                   <div className="flex justify-end gap-1">
-                    <button type="button" title="Enviar recordatorio ahora" aria-label="Enviar recordatorio" onClick={() => void hacer(`rec${c.id}`, 'POST', `/recordatorios/cobros/${c.id}`, undefined, 'Recordatorio enviado.')} className="rounded-full p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
+                    <button type="button" title="Enviar recordatorio ahora" aria-label="Enviar recordatorio" onClick={() => void hacer(`rec${c.id}`, 'POST', `/recordatorios/cobros/${c.id}`, undefined, 'Recordatorio enviado.')} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
                       <BellRing size={16} strokeWidth={2} />
                     </button>
-                    <button type="button" title="Registrar pago manual" aria-label="Registrar pago manual" onClick={() => { setTexto(''); setDialogo({ tipo: 'pago', cobroId: c.id }) }} className="rounded-full p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
+                    <button type="button" title="Registrar pago manual" aria-label="Registrar pago manual" onClick={() => { setTexto(''); setDialogo({ tipo: 'pago', cobroId: c.id }) }} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
                       <CreditCard size={16} strokeWidth={2} />
                     </button>
-                    <button type="button" title="Anular cobro" aria-label="Anular cobro" onClick={() => { setTexto(''); setDialogo({ tipo: 'anular', cobroId: c.id }) }} className="rounded-full p-2 text-on-surface-variant hover:bg-surface-hover hover:text-error">
+                    <button type="button" title="Anular cobro" aria-label="Anular cobro" onClick={() => { setTexto(''); setDialogo({ tipo: 'anular', cobroId: c.id }) }} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-error">
                       <XCircle size={16} strokeWidth={2} />
                     </button>
                   </div>
@@ -236,6 +250,7 @@ export function SuscripcionEquipo() {
                 ['En servicio desde', fecha(s.inicio)],
                 ['Pagado hasta', fecha(s.vence_en)],
                 ['Dominio', s.dominio],
+                ['Facturar a', s.facturacion?.razonSocial ? `${s.facturacion.razonSocial}${s.facturacion.ruc ? ` · RUC ${s.facturacion.ruc}` : ''}` : null],
               ]}
             />
             {s.estado !== 'cancelada' && (

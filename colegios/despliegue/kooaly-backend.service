@@ -1,0 +1,34 @@
+# /etc/systemd/system/kooaly-backend.service
+#   systemctl daemon-reload && systemctl enable --now kooaly-backend
+#   journalctl -u kooaly-backend -f
+
+[Unit]
+Description=Backend de Kooaly (colegio)
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Usuario propio, sin shell ni sudo:  adduser --system --group --no-create-home kooaly
+User=kooaly
+Group=kooaly
+WorkingDirectory=/opt/kooaly/colegios/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --enable-source-maps dist/main
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+
+# Si alguna vez se colara código ajeno, que no pueda salir de aquí: el disco es
+# de solo lectura salvo los archivos que suben los usuarios.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/kooaly/colegios/backend/almacen
+
+[Install]
+WantedBy=multi-user.target

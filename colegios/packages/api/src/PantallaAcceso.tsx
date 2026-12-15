@@ -9,6 +9,7 @@ import { AccesoExterno } from './AccesoExterno'
 import { Girador, VeloDeAcceso, useEsperaLarga } from './Cargando'
 import { destinoTrasAcceso, esAccesoCentral, urlDeAcceso } from './portales'
 import { useTemaOscuro } from './institucion/useTemaOscuro'
+import { AvisoDeCampo, colorDeCampo, errorDeCorreo, trasEditar, verCampo, type Fallo } from './FalloDeCampo'
 
 /* El reproductor descarga su motor (WebAssembly) de jsDelivr o unpkg si no
    se le dice otra cosa. La CSP de los portales solo deja conectar con el
@@ -68,7 +69,7 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
   const [contrasena, setContrasena] = useState('')
   const [desafioMfa, setDesafioMfa] = useState<string | null>(null)
   const [codigoMfa, setCodigoMfa] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [fallo, setFallo] = useState<Fallo<'email' | 'clave' | 'codigo'> | null>(null)
 
   const [enviando, setEnviando] = useState(false)
 
@@ -160,12 +161,14 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
        había autocompletado, aunque nunca haya avisado con un cambio. */
     const correo = (refEmail.current?.value ?? email).trim()
     const clave = refClave.current?.value ?? contrasena
-    if (!correo || !clave) {
-      ;(correo ? refClave : refEmail).current?.focus()
+    const malCorreo = errorDeCorreo(correo)
+    if (malCorreo || !clave) {
+      setFallo({ campos: malCorreo ? { email: malCorreo } : { clave: 'Escribe tu contraseña.' } })
+      ;(malCorreo ? refEmail : refClave).current?.focus()
       return
     }
     setEnviando(true)
-    setError(null)
+    setFallo(null)
     try {
       const quien = await entrar(correo, clave)
       if ('requiereMfa' in quien) {
@@ -190,12 +193,13 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
 
       navegar(destino, { replace: true })
     } catch (problema: unknown) {
-      setError(
-        problema instanceof ErrorApi
-          ? problema.codigo === 'SIN_CONEXION'
-            ? '¡Tenemos problemas de conexión! Vuelve a intentarlo más tarde.'
-            : problema.message
-          : 'No se pudo iniciar sesión'
+      /* El servidor no dice cuál de los dos falló —decirlo revelaría qué
+         correos tienen cuenta—, así que se pintan los dos y el mensaje va
+         debajo de la contraseña. */
+      setFallo(
+        problema instanceof ErrorApi && problema.codigo === 'NO_AUTORIZADO'
+          ? { campos: { email: true, clave: true }, general: problema.message }
+          : { general: mensajeDeFallo(problema, 'No se pudo iniciar sesión') },
       )
       /* Solo al fallar: si salió bien, la pantalla se va y devolver el
          formulario a su estado normal lo dejaría parpadear antes de irse. */
@@ -207,11 +211,12 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
     evento.preventDefault()
     if (!desafioMfa) return
     if (codigoMfa.length !== 6) {
+      setFallo({ campos: { codigo: 'Escribe los 6 dígitos del código.' } })
       refCodigo.current?.focus()
       return
     }
     setEnviando(true)
-    setError(null)
+    setFallo(null)
     try {
       const quien = await verificarMfa(desafioMfa, codigoMfa)
       const otroPortal = destinoTrasAcceso(quien.roles)
@@ -221,22 +226,26 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
       }
       navegar(destino, { replace: true })
     } catch (problema: unknown) {
-      setError(
-        problema instanceof ErrorApi
-          ? problema.codigo === 'SIN_CONEXION'
-            ? '¡Tenemos problemas de conexión! Vuelve a intentarlo más tarde.'
-            : problema.message
-          : 'No se pudo verificar el código'
+      setFallo(
+        problema instanceof ErrorApi && problema.codigo === 'NO_AUTORIZADO'
+          ? { campos: { codigo: problema.message } }
+          : { general: mensajeDeFallo(problema, 'No se pudo verificar el código') },
       )
       setEnviando(false)
     }
   }
 
+  const vistaEmail = verCampo(fallo, 'email')
+  const vistaClave = verCampo(fallo, 'clave', true)
+  const vistaCodigo = verCampo(fallo, 'codigo', true)
+
   return (
     <MarcoAcceso enlaces={enlaces}>
       <h1 className="text-[30px] font-semibold leading-8 text-on-surface">Iniciar Sesión</h1>
 
-      <form onSubmit={desafioMfa ? confirmarMfa : enviar} className="flex flex-col gap-4 pt-6">
+      {/* `noValidate`: los errores se muestran en el propio campo y no en el
+          globo del navegador, que cada uno pinta a su manera. */}
+      <form onSubmit={desafioMfa ? confirmarMfa : enviar} noValidate className="flex flex-col gap-4 pt-6">
         {desafioMfa ? (
           <div className="flex flex-col gap-2.5">
             <p className="text-sm leading-5 text-on-surface-variant">
@@ -256,10 +265,16 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
               autoFocus
               disabled={enviando}
               value={codigoMfa}
-              onChange={e => setCodigoMfa(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={e => {
+                setCodigoMfa(e.target.value.replace(/\D/g, '').slice(0, 6))
+                setFallo(f => trasEditar(f, 'codigo'))
+              }}
               placeholder="000000"
-              className="h-11 w-full rounded-[7px] border border-outline-variant bg-surface-container px-3 text-center font-mono text-lg tracking-[0.35em] text-on-surface shadow-xs outline-none placeholder:tracking-[0.35em] placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+              aria-invalid={vistaCodigo.invalido || undefined}
+              aria-describedby={vistaCodigo.aviso ? 'codigo-mfa-aviso' : undefined}
+              className={`h-11 w-full rounded-[7px] border px-3 text-center font-mono text-lg tracking-[0.35em] text-on-surface shadow-xs outline-none placeholder:tracking-[0.35em] placeholder:text-on-surface-variant focus-visible:ring-2 disabled:opacity-60 ${colorDeCampo(vistaCodigo.invalido)}`}
             />
+            {vistaCodigo.aviso && <AvisoDeCampo id="codigo-mfa-aviso">{vistaCodigo.aviso}</AvisoDeCampo>}
           </div>
         ) : (
           <>
@@ -282,10 +297,14 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
             onChange={e => {
               setEmail(e.target.value)
               setAutorrelleno(a => (a.email ? { ...a, email: false } : a))
+              setFallo(f => trasEditar(f, 'email'))
             }}
             placeholder="correo@kooaly.edu.pe"
-            className="h-9 w-full rounded-[7px] border border-outline-variant bg-surface-container px-3 text-sm text-on-surface shadow-xs outline-none placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+            aria-invalid={vistaEmail.invalido || undefined}
+            aria-describedby={vistaEmail.aviso ? `${idEmail}-aviso` : undefined}
+            className={`h-9 w-full rounded-[7px] border px-3 text-sm text-on-surface shadow-xs outline-none placeholder:text-on-surface-variant focus-visible:ring-2 disabled:opacity-60 ${colorDeCampo(vistaEmail.invalido)}`}
           />
+          {vistaEmail.aviso && <AvisoDeCampo id={`${idEmail}-aviso`}>{vistaEmail.aviso}</AvisoDeCampo>}
         </div>
 
         <div className="flex flex-col gap-2.5">
@@ -306,12 +325,15 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
               onChange={e => {
                 setContrasena(e.target.value)
                 setAutorrelleno(a => (a.clave ? { ...a, clave: false } : a))
+                setFallo(f => trasEditar(f, 'clave'))
               }}
               placeholder="Tu contraseña"
+              aria-invalid={vistaClave.invalido || undefined}
+              aria-describedby={vistaClave.aviso ? `${idClave}-aviso` : undefined}
               /* `pr-10` reserva el sitio del botón: sin él, una contraseña
                  larga se mete por debajo del ojo y no se lee justo lo que se
                  quería mirar. */
-              className="h-9 w-full rounded-[7px] border border-outline-variant bg-surface-container pl-3 pr-10 [&::-ms-reveal]:hidden text-sm text-on-surface shadow-xs outline-none placeholder:text-on-surface-variant focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60"
+              className={`h-9 w-full rounded-[7px] border pl-3 pr-10 [&::-ms-reveal]:hidden text-sm text-on-surface shadow-xs outline-none placeholder:text-on-surface-variant focus-visible:ring-2 disabled:opacity-60 ${colorDeCampo(vistaClave.invalido)}`}
             />
 
             <button
@@ -329,16 +351,9 @@ function FormularioAcceso({ enlaces }: { enlaces?: EnlacesDelPie }) {
               {verClave ? <IconoOjoTachado /> : <IconoOjo />}
             </button>
           </div>
+          {vistaClave.aviso && <AvisoDeCampo id={`${idClave}-aviso`}>{vistaClave.aviso}</AvisoDeCampo>}
         </div>
           </>
-        )}
-
-        {error && (
-          /* `role="alert"` para que el lector de pantalla lo anuncie: quien no
-             ve la pantalla también tiene que enterarse de que falló. */
-          <p role="alert" className="rounded-[7px] bg-error-container px-3 py-2 text-sm text-error">
-            {error}
-          </p>
         )}
 
         <button
@@ -418,6 +433,14 @@ function IconoOjoTachado() {
       <path d="m2 2 20 20" />
     </MarcoDeIcono>
   )
+}
+
+/** Lo que se dice cuando el fallo no es de ningún campo. */
+function mensajeDeFallo(problema: unknown, porDefecto: string): string {
+  if (!(problema instanceof ErrorApi)) return porDefecto
+  return problema.codigo === 'SIN_CONEXION'
+    ? '¡Tenemos problemas de conexión! Vuelve a intentarlo más tarde.'
+    : problema.message
 }
 
 /** El nombre de pila, que es con lo que saluda el velo. */

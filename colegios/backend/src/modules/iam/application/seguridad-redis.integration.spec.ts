@@ -26,6 +26,7 @@ conRedis('Autenticación/OTP con Redis real', () => {
         JWT_SECRETO: 'secreto-de-pruebas-redis-aislado-mayor-a-32',
         OTP_SECRETO: 'secreto-de-pruebas-otp-aislado-mayor-a-32',
         LOGIN_INTENTOS_MAXIMOS: 10,
+        LOGIN_INTENTOS_IP: 20,
         LOGIN_VENTANA_SEGUNDOS: 900,
         LOGIN_BLOQUEO_SEGUNDOS: 2,
         OTP_EXPIRA_SEGUNDOS: 600,
@@ -77,20 +78,41 @@ conRedis('Autenticación/OTP con Redis real', () => {
     }
   });
 
-  it('bloquea la cuenta al quinto fallo aunque cambie de IP y normaliza correo', async () => {
+  it('bloquea al quinto fallo esa cuenta desde esa IP y normaliza el correo', async () => {
     for (let i = 1; i <= 4; i++)
-      await proteccion.registrarFallo('Ana@colegio.test', `192.0.2.${i}`);
+      await proteccion.registrarFallo('Ana@colegio.test', '192.0.2.1');
     await expect(
-      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.99'),
+      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.1'),
     ).resolves.toBeUndefined();
-    await proteccion.registrarFallo(' ANA@colegio.test ', '192.0.2.5');
+    await proteccion.registrarFallo(' ANA@colegio.test ', '::ffff:192.0.2.1');
     await expect(
-      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.99'),
+      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.1'),
     ).rejects.toThrow('Demasiados intentos fallidos');
   });
 
-  it('bloquea una IP que ataca cinco cuentas, incluso tras un login válido', async () => {
+  it('el bloqueo no alcanza a la misma cuenta desde otra IP ni a otras de la misma red', async () => {
     for (let i = 1; i <= 5; i++)
+      await proteccion.registrarFallo('ana@colegio.test', '192.0.2.1');
+    await expect(
+      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.99'),
+    ).resolves.toBeUndefined();
+    await expect(
+      proteccion.exigirNoBloqueado('luis@colegio.test', '192.0.2.1'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('entrar bien borra los fallos de esa cuenta desde esa IP', async () => {
+    for (let i = 1; i <= 4; i++)
+      await proteccion.registrarFallo('ana@colegio.test', '192.0.2.1');
+    await proteccion.limpiarFallos('ana@colegio.test', '192.0.2.1');
+    await proteccion.registrarFallo('ana@colegio.test', '192.0.2.1');
+    await expect(
+      proteccion.exigirNoBloqueado('ana@colegio.test', '192.0.2.1'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('bloquea una IP que recorre muchas cuentas, incluso tras un login válido', async () => {
+    for (let i = 1; i <= 20; i++)
       await proteccion.registrarFallo(
         `cuenta${i}@colegio.test`,
         '::ffff:192.0.2.1',
@@ -110,7 +132,7 @@ conRedis('Autenticación/OTP con Redis real', () => {
       );
     await fallar();
     const bloqueos = await claves('*:bloqueo');
-    expect(bloqueos).toHaveLength(2);
+    expect(bloqueos).toHaveLength(1); // La pareja; a la IP le faltan quince fallos.
     for (const clave of bloqueos)
       expect(await redis.ttl(clave)).toBeGreaterThan(0);
     // Simula fin del bloqueo, conserva el historial que debe escalar 2 -> 4 s.
@@ -118,7 +140,7 @@ conRedis('Autenticación/OTP con Redis real', () => {
     await fallar();
     for (const clave of bloqueos)
       expect(await redis.ttl(clave)).toBeGreaterThan(2);
-    expect(await claves('*:intentos')).toHaveLength(0);
+    expect(await claves('*pareja:*:intentos')).toHaveLength(0);
   });
 
   it('OTP caduca en máximo 300s y dos consumos concurrentes no pueden ganar', async () => {

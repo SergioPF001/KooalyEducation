@@ -5,18 +5,23 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { type Usuario } from '../auth/sesion';
 import { Bd } from '../bd/bd.service';
 import { exigirAcceso, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { SuscripcionesService } from '../suscripciones/suscripciones.service';
+import {
+  ESTATICOS_IZIPAY,
+  firmaValida,
+  formTokenIzipay,
+  leerRespuesta,
+  tarjetaDe,
+  type RespuestaIzipay,
+} from './izipay';
+import { MetodosPagoService } from './metodos-pago';
 
-/** Formulario incrustado V4 de Izipay Perú (el mismo producto que usan los colegios). */
-const API_IZIPAY = 'https://api.micuentaweb.pe/api-payment/V4/Charge/CreatePayment';
-const ESTATICOS_IZIPAY = 'https://static.micuentaweb.pe';
 /** Un formToken de Izipay vive unos 15 minutos: antes de eso se reutiliza. */
 const MINUTOS_TOKEN = 14;
 
@@ -30,16 +35,11 @@ interface Orden {
   estado: EstadoOrden;
   solicitado_por: string;
   cliente_id: string;
-}
-
-interface RespuestaIzipay {
-  orderStatus?: string;
-  orderDetails?: { orderId?: string; orderTotalAmount?: number; orderCurrency?: string };
-  transactions?: { uuid?: string }[];
+  metodo_pago_id: string | null;
 }
 
 export type OrdenParaPagar =
-  | { modo: 'simulado'; cobroId: string; monto: number; concepto: string }
+  | { modo: 'simulado' | 'inactivo'; cobroId: string; monto: number; concepto: string }
   | {
       modo: 'izipay';
       cobroId: string;
@@ -67,6 +67,7 @@ export class PagosService {
   constructor(
     private readonly bd: Bd,
     private readonly suscripciones: SuscripcionesService,
+    private readonly metodos: MetodosPagoService,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
@@ -84,7 +85,7 @@ export class PagosService {
     if (cobro.cliente_id !== usuario.id) throw new ConflictException('Solo el cliente paga su suscripción');
     if (cobro.estado !== 'pendiente') throw new ConflictException('Ese cobro ya no está pendiente');
     const base = { cobroId: cobro.id, monto: cobro.monto, concepto: cobro.concepto };
-    if (this.config.PAGOS_MODO === 'simulado') return { modo: 'simulado', ...base };
+    if (this.config.PAGOS_MODO !== 'izipay') return { modo: this.config.PAGOS_MODO, ...base };
 
     const previa = await this.bd.uno<{ orden_id: string; form_token: string }>(
       `SELECT orden_id, form_token FROM ordenes_pago
@@ -98,11 +99,13 @@ export class PagosService {
       return { modo: 'izipay', ...base, ordenId: previa.orden_id, formToken: previa.form_token, ...publico };
 
     const ordenId = randomUUID();
-    const formToken = await this.pedirFormToken({
+    const formToken = await formTokenIzipay(this.config, 'Charge/CreatePayment', {
       amount: Math.round(cobro.monto * 100),
       currency: 'PEN',
       orderId: ordenId,
       customer: { email: usuario.email, reference: cobro.suscripcion_id },
+      // El formulario ofrece «guardar esta tarjeta» para la próxima vez.
+      formAction: 'ASK_REGISTER_PAY',
     });
     await this.bd.ejecutar(
       `INSERT INTO ordenes_pago (cobro_id, orden_id, monto, form_token, solicitado_por)
@@ -110,6 +113,61 @@ export class PagosService {
       [cobro.id, ordenId, cobro.monto, formToken, usuario.id],
     );
     return { modo: 'izipay', ...base, ordenId, formToken, ...publico };
+  }
+
+  /**
+   * Pagar con una tarjeta guardada. Con Izipay se abre el formulario ya con la
+   * tarjeta elegida (el cliente solo confirma); en modo simulado se registra
+   * el pago al instante.
+   */
+  async pagarConTarjeta(
+    cobroId: string,
+    usuario: Usuario,
+    metodoId: string,
+  ): Promise<OrdenParaPagar | { estado: 'pagado' }> {
+    const cobro = await this.suscripciones.cobro(cobroId);
+    if (cobro.cliente_id !== usuario.id) throw new NotFoundException('No encontramos el cobro');
+    if (cobro.estado !== 'pendiente') throw new ConflictException('Ese cobro ya no está pendiente');
+    if (this.config.PAGOS_MODO === 'inactivo')
+      throw new ConflictException('El pago en línea todavía no está disponible');
+    const tarjeta = await this.metodos.propia(metodoId, usuario.id);
+    if (this.config.PAGOS_MODO === 'simulado') {
+      if (this.config.esProduccion) throw new NotFoundException('No disponible');
+      const r = await this.bd.transaccion((tx) =>
+        this.suscripciones.registrarPago(tx, cobro.id, {
+          metodo: 'simulado',
+          referencia: `${tarjeta.marca} •••• ${tarjeta.ultimos4}`,
+          registradoPor: usuario.id,
+        }),
+      );
+      r.avisar();
+      return { estado: 'pagado' };
+    }
+    if (tarjeta.proveedor !== 'izipay')
+      throw new ConflictException('Esa tarjeta no sirve con la pasarela actual');
+    const ordenId = randomUUID();
+    const formToken = await formTokenIzipay(this.config, 'Charge/CreatePayment', {
+      amount: Math.round(cobro.monto * 100),
+      currency: 'PEN',
+      orderId: ordenId,
+      customer: { email: usuario.email, reference: cobro.suscripcion_id },
+      paymentMethodToken: tarjeta.token,
+    });
+    await this.bd.ejecutar(
+      `INSERT INTO ordenes_pago (cobro_id, orden_id, monto, form_token, solicitado_por, metodo_pago_id)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [cobro.id, ordenId, cobro.monto, formToken, usuario.id, tarjeta.id],
+    );
+    return {
+      modo: 'izipay',
+      cobroId: cobro.id,
+      monto: cobro.monto,
+      concepto: cobro.concepto,
+      ordenId,
+      formToken,
+      clavePublica: this.config.IZIPAY_CLAVE_PUBLICA!,
+      endpoint: ESTATICOS_IZIPAY,
+    };
   }
 
   /** Solo en desarrollo (`PAGOS_MODO=simulado`): confirma el pago sin cobrar. */
@@ -143,6 +201,8 @@ export class PagosService {
   /** La IPN llega sin sesión: la firma con la contraseña REST es lo único que la autentica. */
   async ipn(cuerpo: Record<string, unknown>): Promise<void> {
     const { respuesta, crudo, firma } = leerRespuesta(cuerpo);
+    // La misma URL recibe también los registros de tarjetas sin pago.
+    if (await this.metodos.notificacionRegistro(respuesta, crudo, firma)) return;
     const orden = await this.orden(respuesta);
     if (!firmaValida(crudo, firma, this.config.IZIPAY_CONTRASENA ?? '')) {
       this.log.warn(`IPN con firma inválida para la orden ${orden.orden_id}`);
@@ -165,7 +225,7 @@ export class PagosService {
 
   private async orden(respuesta: RespuestaIzipay): Promise<Orden> {
     const orden = await this.bd.uno<Orden>(
-      `SELECT o.id, o.cobro_id, o.orden_id, o.monto, o.estado, o.solicitado_por, s.cliente_id
+      `SELECT o.id, o.cobro_id, o.orden_id, o.monto, o.estado, o.solicitado_por, o.metodo_pago_id, s.cliente_id
          FROM ordenes_pago o
          JOIN cobros c ON c.id = o.cobro_id JOIN suscripciones s ON s.id = c.suscripcion_id
         WHERE o.orden_id = $1`,
@@ -239,69 +299,15 @@ export class PagosService {
           texto: `Pago duplicado con Izipay (transacción ${transaccion}): revisar y devolver`,
         });
       }
+      // Si el cliente marcó «guardar esta tarjeta» en el formulario, queda para la próxima vez.
+      const nueva = orden.metodo_pago_id ? null : tarjetaDe(respuesta.transactions?.[0]);
+      if (nueva) await this.metodos.guardar(tx, orden.cliente_id, 'izipay', nueva);
       return { estado: 'pagado' as const, avisar: pago.avisar };
     });
     r.avisar();
     return r.estado;
   }
-
-  private async pedirFormToken(cuerpo: Record<string, unknown>): Promise<string> {
-    let respuesta: Response;
-    try {
-      respuesta = await fetch(API_IZIPAY, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${Buffer.from(`${this.config.IZIPAY_USUARIO}:${this.config.IZIPAY_CONTRASENA}`).toString('base64')}`,
-        },
-        body: JSON.stringify(cuerpo),
-        signal: AbortSignal.timeout(15_000),
-      });
-    } catch {
-      throw new ServiceUnavailableException('No pudimos conectar con Izipay. Inténtalo en unos minutos.');
-    }
-    const datos = (await respuesta.json().catch(() => null)) as {
-      status?: string;
-      answer?: { formToken?: string; errorCode?: string; errorMessage?: string };
-    } | null;
-    if (!respuesta.ok || datos?.status !== 'SUCCESS' || !datos.answer?.formToken) {
-      this.log.error(
-        `CreatePayment rechazado: ${datos?.answer?.errorCode ?? respuesta.status} ${datos?.answer?.errorMessage ?? ''}`,
-      );
-      throw new ServiceUnavailableException('Izipay no pudo preparar el pago. Inténtalo en unos minutos.');
-    }
-    return datos.answer.formToken;
-  }
 }
 
-/** `kr-answer` y `kr-hash` tal como los manda Izipay. */
-export function leerRespuesta(cuerpo: Record<string, unknown>) {
-  const crudo = cuerpo['kr-answer'];
-  const firma = cuerpo['kr-hash'];
-  const algoritmo = cuerpo['kr-hash-algorithm'];
-  if (typeof crudo !== 'string' || typeof firma !== 'string')
-    throw new BadRequestException('Faltan kr-answer o kr-hash');
-  if (crudo.length > 100_000 || !/^[0-9a-fA-F]{64}$/.test(firma)) {
-    throw new BadRequestException('Respuesta o firma de Izipay inválida');
-  }
-  if (algoritmo !== undefined && algoritmo !== 'sha256_hmac')
-    throw new BadRequestException('Algoritmo no admitido');
-  let respuesta: RespuestaIzipay;
-  try {
-    respuesta = JSON.parse(crudo) as RespuestaIzipay;
-  } catch {
-    throw new BadRequestException('kr-answer no es JSON');
-  }
-  const ordenId = respuesta?.orderDetails?.orderId;
-  if (typeof ordenId !== 'string' || ordenId.length > 64)
-    throw new BadRequestException('La respuesta no trae una orden válida');
-  return { respuesta, crudo, firma };
-}
-
-/** HMAC-SHA-256 en hexadecimal sobre `kr-answer`, comparado en tiempo constante. */
-export function firmaValida(crudo: string, firma: string, clave: string): boolean {
-  if (!clave) return false;
-  const esperada = Buffer.from(createHmac('sha256', clave).update(crudo, 'utf8').digest('hex'));
-  const recibida = Buffer.from(firma.toLowerCase());
-  return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
-}
+// Se reexportan para quien ya las importaba desde aquí (pruebas incluidas).
+export { firmaValida, leerRespuesta };

@@ -126,8 +126,15 @@ export default function PagarCuota({
         })
         const { result } = await KR.attachForm('#formulario-izipay')
         await KR.showForm(result.formId)
-      } catch (problema) {
-        if (vigente) setFallo(mensajeAmable(problema))
+      } catch {
+        /* Aquí no falla nuestra API, sino la carga del formulario de Izipay:
+           un bloqueador de anuncios o la red. «Error inesperado» no decía qué
+           hacer, y la familia tiene las cuentas del colegio justo debajo. */
+        if (vigente) {
+          setFallo(
+            'No se pudo abrir el formulario de Izipay. Desactiva el bloqueador de anuncios y vuelve a intentarlo, o paga con los datos de abajo.'
+          )
+        }
       }
     })()
 

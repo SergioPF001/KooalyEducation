@@ -3,7 +3,12 @@ import type { ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { NoAutorizado, SinPermiso } from '../common/errores/errores-dominio';
 import { GuardiaAutenticacion, type CargaToken } from './guardia-autenticacion';
-import { CLAVE_PERMISOS, CLAVE_PUBLICO, CLAVE_ROLES } from './decoradores';
+import {
+  CLAVE_PERMISOS,
+  CLAVE_PERSONAL,
+  CLAVE_PUBLICO,
+  CLAVE_ROLES,
+} from './decoradores';
 import type { AppConfig } from '../config/config.module';
 import { ServicioSesionSegura } from './servicio-sesion-segura';
 import type { BaseDeDatos } from '../database/base-de-datos';
@@ -60,19 +65,22 @@ describe('GuardiaAutenticacion', () => {
   const crearGuardia = (
     reflector: Reflector,
     cuentaActiva = true,
+    roles = ['docente'],
   ): GuardiaAutenticacion => {
     const bd = {
       consultar: jest.fn(() =>
         Promise.resolve(
           cuentaActiva
-            ? carga.permisos.map((permiso) => ({
-                es_super_admin: false,
-                rol: 'docente',
-                permiso,
-                alumno_id: null,
-                docente_id: 'docente-1',
-                apoderado_id: null,
-              }))
+            ? roles.flatMap((rol) =>
+                carga.permisos.map((permiso) => ({
+                  es_super_admin: false,
+                  rol,
+                  permiso,
+                  alumno_id: null,
+                  docente_id: 'docente-1',
+                  apoderado_id: null,
+                })),
+              )
             : [],
         ),
       ),
@@ -174,6 +182,33 @@ describe('GuardiaAutenticacion', () => {
       const { ctx } = contextoCon({ authorization: `Bearer ${tokenValido()}` });
 
       await expect(guardia.canActivate(ctx)).rejects.toBeInstanceOf(SinPermiso);
+    });
+  });
+
+  describe('solo personal del colegio', () => {
+    const conRoles = (roles: string[]) =>
+      crearGuardia(reflectorCon({ [CLAVE_PERSONAL]: true }), true, roles);
+
+    it.each([[['alumno']], [['apoderado']], [['alumno', 'apoderado']]])(
+      'corta a %j',
+      async (roles) => {
+        const { ctx } = contextoCon({
+          authorization: `Bearer ${tokenValido()}`,
+        });
+        await expect(conRoles(roles).canActivate(ctx)).rejects.toBeInstanceOf(
+          SinPermiso,
+        );
+      },
+    );
+
+    it.each([
+      [['admin']],
+      [['docente']],
+      [['tesoreria']],
+      [['apoderado', 'admin_aulas']],
+    ])('deja pasar a %j', async (roles) => {
+      const { ctx } = contextoCon({ authorization: `Bearer ${tokenValido()}` });
+      await expect(conRoles(roles).canActivate(ctx)).resolves.toBe(true);
     });
   });
 

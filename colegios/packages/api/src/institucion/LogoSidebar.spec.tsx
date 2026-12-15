@@ -97,9 +97,11 @@ describe('logo compartido del sidebar', () => {
     avisar()
     const imagen = await screen.findByRole('img', { name: 'Kooaly' })
     expect(imagen.getAttribute('src')).toContain('kooaly-sidebar-icono-negro.png')
+    expect(imagen.getAttribute('width')).toBe('44')
+    expect(imagen.getAttribute('height')).toBe('44')
     act(() => document.documentElement.classList.add('dark'))
-    await waitFor(() => expect(imagen.getAttribute('src')).toContain('kooaly-sidebar-icono-blanco.png'))
-    expect(imagen.classList.contains('invert')).toBe(false)
+    await waitFor(() => expect(imagen.classList.contains('invert')).toBe(true))
+    expect(imagen.getAttribute('src')).toContain('kooaly-sidebar-icono-negro.png')
   })
 })
 

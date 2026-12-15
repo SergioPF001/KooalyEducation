@@ -6,6 +6,10 @@
 # descubren tarde.
 #
 #   docker compose up -d
+#
+# Los puertos se publican solo en 127.0.0.1: Docker escribe sus propias reglas y
+# pasa por encima del firewall (ufw), así que un `5432:5432` en un servidor deja
+# la base abierta a Internet con la contraseña de abajo.
 
 services:
   postgres:
@@ -19,7 +23,7 @@ services:
       LANG: es_PE.utf8
       POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=es-PE'
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_datos:/var/lib/postgresql/data
     healthcheck:
@@ -39,7 +43,7 @@ services:
       --maxmemory-policy allkeys-lru
       --appendonly yes
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis_datos:/data
     healthcheck:
@@ -65,7 +69,7 @@ services:
       DEFAULT_POOL_SIZE: '25'
       AUTH_TYPE: scram-sha-256
     ports:
-      - '6432:5432'
+      - '127.0.0.1:6432:5432'
     depends_on:
       postgres:
         condition: service_healthy

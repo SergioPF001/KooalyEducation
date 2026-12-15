@@ -96,7 +96,6 @@
 .showcase-phone-signal i:nth-child(3){height:8px}
 .showcase-phone-signal i:nth-child(4){height:10px}
 .showcase-phone-battery{display:grid;place-items:center;width:18px;height:10px;border-radius:4px;background:#d6d6d6;color:#111;font-size:7px;font-weight:800;letter-spacing:-.04em}
-.hero-iphone-island{position:absolute;top:3px;left:50%;width:32%;height:22px;border-radius:100px;background:#08090a;transform:translateX(-50%)}
 .showcase-phone-header{display:flex;align-items:center;justify-content:space-between;height:9%;min-height:34px;padding:0 7%;border-bottom:1px solid #e9ecf2;background:#fff}
 .showcase-phone-header .showcase-koala-mark{width:28px;height:28px}
 .showcase-phone-header>span{display:flex;align-items:center;gap:10px;color:#5b6a83}

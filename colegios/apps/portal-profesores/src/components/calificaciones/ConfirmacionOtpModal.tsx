@@ -77,7 +77,7 @@ export default function ConfirmacionOtpModal({
           Confirma el cambio de nota
         </h2>
         <p className="mt-2 text-sm leading-5 text-on-surface-variant">
-          Enviamos un código de seguridad a tu correo. Vence en 10 minutos y se usa una sola vez.
+          Enviamos un código de seguridad a tu correo. Vence en 5 minutos y se usa una sola vez.
         </p>
 
         <label className="mt-5 block">

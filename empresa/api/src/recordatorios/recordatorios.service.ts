@@ -12,6 +12,7 @@ import { NOMBRE_PLAN, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
 import { fechaLarga, soles } from '../correo/plantillas';
+import { notificar } from '../notificaciones/notificaciones';
 import { SuscripcionesService } from '../suscripciones/suscripciones.service';
 
 export interface AjustesRecordatorios {
@@ -33,6 +34,7 @@ interface CobroPendiente {
   vence_en: string;
   dias: number;
   suscripcion_id: string;
+  cliente_id: string;
   nombre_institucion: string;
   email: string;
   nombre: string;
@@ -120,7 +122,13 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
   }
 
   /** Una ronda completa. Devuelve qué hizo, para mostrarlo al equipo. */
-  async ejecutar(): Promise<{ renovaciones: number; vencidas: number; avisos: number; omitida?: boolean }> {
+  async ejecutar(): Promise<{
+    renovaciones: number;
+    vencidas: number;
+    avisos: number;
+    cancelaciones?: number;
+    omitida?: boolean;
+  }> {
     const cliente = await this.bd.pool.connect();
     try {
       const { rows } = await cliente.query<{ ok: boolean }>(
@@ -129,13 +137,14 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
       if (!rows[0]?.ok) return { renovaciones: 0, vencidas: 0, avisos: 0, omitida: true };
       try {
         const ajustes = await this.ajustes();
+        const cancelaciones = await this.ejecutarCancelaciones();
         const renovaciones = await this.generarRenovaciones(ajustes);
         const vencidas = await this.marcarVencidas();
         const avisos = ajustes.activo ? await this.enviarAvisos(ajustes) : 0;
         if (renovaciones || vencidas || avisos) {
           this.log.log(`Ronda: ${renovaciones} renovaciones, ${vencidas} vencidas, ${avisos} avisos`);
         }
-        return { renovaciones, vencidas, avisos };
+        return { renovaciones, vencidas, avisos, cancelaciones };
       } finally {
         await cliente.query(`SELECT pg_advisory_unlock(hashtext('empresa:recordatorios'))`);
       }
@@ -155,6 +164,7 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
       `SELECT s.id, s.plan, s.ciclo, s.monto, s.vence_en
          FROM suscripciones s
         WHERE s.estado IN ('activa', 'vencida')
+          AND NOT s.cancelar_al_vencer
           AND s.vence_en IS NOT NULL
           AND s.vence_en <= CURRENT_DATE + $1::int
           AND NOT EXISTS (
@@ -179,8 +189,53 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
         texto: `Se generó el cobro de renovación (${soles(s.monto)}), vence el ${fechaLarga(s.vence_en)}`,
         visibleCliente: true,
       });
+      await notificar(
+        this.bd,
+        (await this.bd.uno<{ cliente_id: string }>(`SELECT cliente_id FROM suscripciones WHERE id = $1`, [
+          s.id,
+        ]))!.cliente_id,
+        {
+          tipo: 'cobro',
+          titulo: `Nuevo cobro de renovación: ${soles(s.monto)}`,
+          texto: `Vence el ${fechaLarga(s.vence_en)}`,
+          enlace: `/suscripciones/${s.id}`,
+        },
+      );
     }
     return creadas;
+  }
+
+  /** Las cancelaciones programadas por los clientes cuyo periodo pagado ya terminó. */
+  private async ejecutarCancelaciones(): Promise<number> {
+    const filas = await this.bd.consultar<{ id: string; cliente_id: string; nombre_institucion: string }>(
+      `UPDATE suscripciones SET estado = 'cancelada', actualizado_en = now()
+        WHERE cancelar_al_vencer AND estado IN ('activa', 'vencida') AND vence_en <= CURRENT_DATE
+        RETURNING id, cliente_id, nombre_institucion`,
+    );
+    for (const f of filas) {
+      await this.bd.ejecutar(
+        `UPDATE cobros SET estado = 'anulado' WHERE suscripcion_id = $1 AND estado = 'pendiente'`,
+        [f.id],
+      );
+      await registrarActividad(this.bd, {
+        suscripcionId: f.id,
+        tipo: 'cancelada',
+        texto: 'Terminó el periodo pagado: la suscripción quedó cancelada, como pidió el cliente',
+        visibleCliente: true,
+      });
+      await notificar(this.bd, f.cliente_id, {
+        tipo: 'suscripcion',
+        titulo: `Tu suscripción de ${f.nombre_institucion} terminó`,
+        enlace: `/suscripciones/${f.id}`,
+      });
+      await notificar(this.bd, 'equipo', {
+        tipo: 'suscripcion',
+        titulo: `${f.nombre_institucion}: cancelación ejecutada`,
+        texto: 'Dar de baja sus portales',
+        enlace: `/equipo/suscripciones/${f.id}`,
+      });
+    }
+    return filas.length;
   }
 
   private async marcarVencidas(): Promise<number> {
@@ -198,6 +253,18 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
         texto: 'El pago de la renovación venció sin registrarse',
         visibleCliente: true,
       });
+      await notificar(
+        this.bd,
+        (await this.bd.uno<{ cliente_id: string }>(`SELECT cliente_id FROM suscripciones WHERE id = $1`, [
+          f.id,
+        ]))!.cliente_id,
+        {
+          tipo: 'cobro',
+          titulo: 'Tienes un pago vencido',
+          texto: 'Ponte al día para evitar la suspensión del servicio.',
+          enlace: `/suscripciones/${f.id}`,
+        },
+      );
     }
     return filas.length;
   }
@@ -205,7 +272,7 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
   private pendientes(bd: Consultor, donde = '', params: unknown[] = []) {
     return bd.consultar<CobroPendiente>(
       `SELECT c.id, c.concepto, c.monto, c.vence_en, (c.vence_en - CURRENT_DATE) AS dias,
-              s.id AS suscripcion_id, s.nombre_institucion, u.email, u.nombre
+              s.id AS suscripcion_id, s.cliente_id, s.nombre_institucion, u.email, u.nombre
          FROM cobros c
          JOIN suscripciones s ON s.id = c.suscripcion_id
          JOIN usuarios u ON u.id = s.cliente_id
@@ -234,6 +301,12 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
       );
       if (!reservado) continue;
       await this.correo.enviar(`recordatorio_${tipo}`, c.email, this.redactar(c));
+      await notificar(this.bd, c.cliente_id, {
+        tipo: 'cobro',
+        titulo: this.redactar(c).titulo,
+        texto: `${c.concepto} · ${soles(c.monto)}`,
+        enlace: `/suscripciones/${c.suscripcion_id}`,
+      });
       enviados++;
     }
     return enviados;
@@ -250,6 +323,12 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
       [c.id, c.email],
     );
     const ok = await this.correo.enviar('recordatorio_manual', c.email, this.redactar(c));
+    await notificar(this.bd, c.cliente_id, {
+      tipo: 'cobro',
+      titulo: this.redactar(c).titulo,
+      texto: `${c.concepto} · ${soles(c.monto)}`,
+      enlace: `/suscripciones/${c.suscripcion_id}`,
+    });
     await registrarActividad(this.bd, {
       suscripcionId: c.suscripcion_id,
       autorId: autor.id,

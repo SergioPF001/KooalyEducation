@@ -79,8 +79,8 @@ export default function CursoMaterialPage() {
   const cuenta = useCuenta()
   const { cursoId } = useParams()
   const navegar = useNavigate()
-  /* La actividad que pide el enlace (`?actividad=`): el panel de actividades
-     semanales llega con ella para abrir la tarea y no la portada del curso. */
+  /* La actividad que pide el enlace (`?actividad=`): un enlace que la trae
+     abre esa tarea y no la portada del curso. */
   const [parametros] = useSearchParams()
   const actividadPedida = parametros.get('actividad')
   /* Puede no haber curso todavía: la lista llega del servidor, y en el primer

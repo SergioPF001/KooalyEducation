@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Building2, Mail, Play, Plus, UserPlus } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Building2, CircleCheck, ClipboardList, Mail, Play, Plus, Send, UserPlus, UsersRound } from 'lucide-react'
 import { api, mensajeAmable } from '../../lib/api'
 import { useSesion } from '../../lib/sesion'
 import { useDatos } from '../../lib/usarDatos'
 import { fecha, fechaHora, hace, soles } from '../../lib/formato'
 import type { Miembro } from '../../lib/tipos'
-import { Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
+import { Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Metrica, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
 
 interface Cliente {
   id: string
@@ -22,12 +23,20 @@ interface Cliente {
 
 export function Clientes() {
   const { datos, cargando, error } = useDatos<Cliente[]>('/equipo/clientes')
-  const [buscar, setBuscar] = useState('')
+  // La búsqueda de la barra superior llega aquí con ?q=correo.
+  const [parametros] = useSearchParams()
+  const [buscar, setBuscar] = useState(parametros.get('q') ?? '')
   const q = buscar.trim().toLowerCase()
   const lista = (datos ?? []).filter((c) => !q || `${c.nombre} ${c.email} ${c.instituciones ?? ''}`.toLowerCase().includes(q))
   return (
     <>
       <Encabezado titulo="Clientes" descripcion="Cuentas registradas desde la web." />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo="Clientes registrados" valor={datos?.length ?? 0} detalle="Cuentas creadas" icono={<UsersRound size={20} />} tono="violeta" />
+        <Metrica titulo="Cuentas activas" valor={datos?.filter(c => c.activo).length ?? 0} detalle="Con acceso habilitado" icono={<CircleCheck size={20} />} tono="azul" />
+        <Metrica titulo="Servicios contratados" valor={datos?.reduce((n, c) => n + c.servicios, 0) ?? 0} detalle="Suscripciones de clientes" icono={<Building2 size={20} />} tono="naranja" />
+        <Metrica titulo="Solicitudes recibidas" valor={datos?.reduce((n, c) => n + c.solicitudes, 0) ?? 0} detalle="En todos los estados" icono={<ClipboardList size={20} />} tono="rosa" />
+      </div>
       <div className="mb-5 max-w-sm">
         <Campo aria-label="Buscar" placeholder="Buscar por nombre, correo o institución" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       </div>
@@ -37,10 +46,10 @@ export function Clientes() {
       ) : !lista.length ? (
         <Vacio icono={<Building2 size={28} strokeWidth={1.75} />} titulo={q ? 'Sin resultados' : 'Aún no hay clientes registrados'} />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-outline-variant bg-surface">
+        <div className="overflow-x-auto rounded-[9px] border border-outline-variant bg-surface">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-outline-variant text-left text-xs text-on-surface-variant">
+              <tr className="border-b border-outline-variant bg-surface-container-low text-left text-xs text-on-surface-variant">
                 <th className="px-5 py-3 font-medium">Cliente</th>
                 <th className="px-3 py-3 font-medium">Instituciones</th>
                 <th className="px-3 py-3 text-center font-medium">Solicitudes</th>
@@ -88,7 +97,7 @@ const lista = (t: string) =>
 export function describirAviso(tipo: string): string {
   if (tipo === 'manual') return 'Manual'
   if (tipo === 'antes_0') return 'Día del vencimiento'
-  const n = Number(tipo.replace(/^D+_/, ''))
+  const n = Number(tipo.slice(tipo.indexOf('_') + 1))
   return `${n} ${n === 1 ? 'día' : 'días'} ${tipo.startsWith('antes_') ? 'antes' : 'después'}`
 }
 
@@ -148,6 +157,12 @@ export function Recordatorios() {
         descripcion="Correos automáticos antes y después de cada vencimiento. El sistema revisa cada hora."
         accion={admin && <Boton variante="secundario" icono={<Play size={16} />} cargando={ocupado === 'ejecutar'} onClick={() => void ejecutar()}>Revisar ahora</Boton>}
       />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo="Automatización" valor={ajustes.datos?.activo ? 'Activa' : 'Pausada'} detalle="Estado del calendario" icono={<Play size={20} />} tono="violeta" />
+        <Metrica titulo="Recordatorios enviados" valor={historial.datos?.length ?? 0} detalle="En el historial disponible" icono={<Send size={20} />} tono="azul" />
+        <Metrica titulo="Correos registrados" valor={correos.datos?.length ?? 0} detalle="Todos los tipos" icono={<Mail size={20} />} tono="naranja" />
+        <Metrica titulo="Envíos fallidos" valor={correos.datos?.filter(c => c.estado === 'fallido').length ?? 0} detalle="Para revisar" icono={<ClipboardList size={20} />} tono="rosa" />
+      </div>
       <div className="mb-5 flex flex-col gap-3">
         {estado.ok && <Aviso tono="exito">{estado.ok}</Aviso>}
         {estado.error && <Aviso tono="error">{estado.error}</Aviso>}
@@ -159,7 +174,7 @@ export function Recordatorios() {
           ) : (
             <form onSubmit={guardar} className="flex flex-col gap-4">
               <label className="flex items-center gap-2.5 text-sm font-medium">
-                <input type="checkbox" disabled={!admin} checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} className="h-4 w-4 accent-[#2d6ef0]" />
+                <input type="checkbox" disabled={!admin} checked={form.activo} onChange={(e) => setForm({ ...form, activo: e.target.checked })} className="h-4 w-4 accent-[#111]" />
                 Enviar recordatorios automáticos
               </label>
               <Campo etiqueta="Días antes del vencimiento" disabled={!admin} value={form.antes} onChange={(e) => setForm({ ...form, antes: e.target.value })} ayuda="Separados por comas. 0 = el mismo día." />
@@ -173,7 +188,7 @@ export function Recordatorios() {
           titulo={
             <span className="flex gap-1">
               {(['recordatorios', 'correos'] as const).map((p) => (
-                <button key={p} type="button" onClick={() => setPestana(p)} className={unir('rounded-full px-3 py-1 text-sm', pestana === p ? 'bg-surface-container font-semibold' : 'font-medium text-on-surface-variant hover:text-on-surface')}>
+                <button key={p} type="button" onClick={() => setPestana(p)} className={unir('rounded-[8px] px-3 py-1 text-sm', pestana === p ? 'bg-surface-container font-semibold' : 'font-medium text-on-surface-variant hover:text-on-surface')}>
                   {p === 'recordatorios' ? 'Recordatorios enviados' : 'Todos los correos'}
                 </button>
               ))}
@@ -254,11 +269,17 @@ export function Miembros() {
   return (
     <>
       <Encabezado titulo="Equipo" descripcion="Asesores y administradores con acceso al panel interno." accion={<Boton icono={<UserPlus size={16} />} onClick={() => setAbierto(true)}>Agregar miembro</Boton>} />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo="Miembros" valor={datos?.length ?? 0} detalle="Cuentas del equipo" icono={<UsersRound size={20} />} tono="violeta" />
+        <Metrica titulo="Activos" valor={datos?.filter(m => m.activo).length ?? 0} detalle="Con acceso al panel" icono={<CircleCheck size={20} />} tono="azul" />
+        <Metrica titulo="Administradores" valor={datos?.filter(m => m.rol === 'admin').length ?? 0} detalle="Gestión completa" icono={<UserPlus size={20} />} tono="naranja" />
+        <Metrica titulo="Asesores" valor={datos?.filter(m => m.rol === 'asesor').length ?? 0} detalle="Operación y soporte" icono={<Building2 size={20} />} tono="rosa" />
+      </div>
       {(error || (fallo && !abierto)) && <div className="mb-5"><Aviso tono="error">{error ?? fallo}</Aviso></div>}
       {cargando && !datos ? (
         <Cargando />
       ) : (
-        <ul className="divide-y divide-outline-variant overflow-hidden rounded-[20px] border border-outline-variant bg-surface">
+        <ul className="divide-y divide-outline-variant overflow-hidden rounded-[9px] border border-outline-variant bg-surface">
           {datos?.map((m) => (
             <li key={m.id} className={unir('flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between', !m.activo && 'opacity-60')}>
               <div className="min-w-0">
@@ -270,7 +291,7 @@ export function Miembros() {
                   <Insignia tono="info">{m.rol === 'admin' ? 'Administrador' : 'Asesor'}</Insignia>
                 ) : (
                   <>
-                    <select aria-label="Rol" value={m.rol} onChange={(e) => void cambiar(m.id, { rol: e.target.value })} className="rounded-full border border-outline-variant bg-surface px-3 py-1.5 text-sm">
+                    <select aria-label="Rol" value={m.rol} onChange={(e) => void cambiar(m.id, { rol: e.target.value })} className="rounded-[8px] border border-outline-variant bg-surface px-3 py-1.5 text-sm">
                       <option value="asesor">Asesor</option>
                       <option value="admin">Administrador</option>
                     </select>

@@ -57,7 +57,7 @@ export function ConfirmacionOtp({
             Confirma el cambio de nota
           </Texto>
           <Texto tono="variante" style={{ lineHeight: 20 }}>
-            Enviamos un código de seguridad a tu correo. Vence en 10 minutos y se usa una sola vez.
+            Enviamos un código de seguridad a tu correo. Vence en 5 minutos y se usa una sola vez.
           </Texto>
         </View>
         <CodigoVerificacion

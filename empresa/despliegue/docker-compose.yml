@@ -1,0 +1,97 @@
+# Landing, panel y API de la empresa. Proyecto propio: no comparte red, volumen
+# ni puertos con otros contenedores del servidor.
+#
+#   docker compose up -d --build
+#
+# Los dos puertos se publican solo en 127.0.0.1: desde internet no existen y la
+# única entrada es el nginx del servidor (ver nginx-kooalyedu.com.conf). La base
+# de datos no publica ninguno y su red no tiene salida a internet.
+name: kooaly
+
+x-comun: &comun
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  bd:
+    <<: *comun
+    image: postgres:18-alpine
+    env_file: .env.bd
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=es-PE --auth-host=scram-sha-256
+    volumes:
+      - datos:/var/lib/postgresql
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    networks: [interna]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres -d kooaly_empresa]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    <<: *comun
+    image: kooaly-api
+    build:
+      context: ../..
+      dockerfile: empresa/despliegue/Dockerfile
+      target: api
+    init: true
+    env_file: .env.api
+    environment:
+      NODE_ENV: production
+      EN_CONTENEDOR: "true"
+      PUERTO: "3100"
+      DB_HOST: bd
+      DB_PORT: "5432"
+      DB_USER: kooaly_empresa
+      DB_NAME: kooaly_empresa
+      TZ: America/Lima
+    ports: ["127.0.0.1:18092:3100"]
+    networks: [interna, salida]
+    depends_on:
+      bd: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 200
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:3100/api/v1/salud"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    <<: *comun
+    image: kooaly-web
+    build:
+      context: ../..
+      dockerfile: empresa/despliegue/Dockerfile
+      target: web
+    ports: ["127.0.0.1:18091:8080"]
+    networks: [salida]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    pids_limit: 100
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:8080/panel/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  interna: { internal: true }
+  salida:
+
+volumes:
+  datos:

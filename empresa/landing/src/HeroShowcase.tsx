@@ -15,7 +15,7 @@ function Pantallas({ plataforma, vista }: { plataforma: 'web' | 'mobile'; vista:
     <img
       key={id}
       className={`hero-product-capture${vista === id ? ' is-active' : ''}`}
-      src={`/hero-capturas/${plataforma}-${id}.jpg`}
+      src={`/hero-capturas/${plataforma}-${id}.png?v=20261213-logo-completo`}
       alt={vista === id ? `${label} en ${plataforma === 'web' ? 'el portal web' : 'la aplicación móvil'} de Kooaly` : ''}
       aria-hidden={vista !== id}
       width={plataforma === 'web' ? 1600 : 393}
@@ -53,7 +53,6 @@ export default function HeroShowcase() {
         <div className="hero-iphone-screen">
           <div className="showcase-phone-status" aria-hidden="true">
             <span>9:41</span>
-            <span className="hero-iphone-island" />
             <span className="showcase-phone-indicators">
               <span className="showcase-phone-signal"><i /><i /><i /><i /></span>
               <Wifi size={12} strokeWidth={3} />

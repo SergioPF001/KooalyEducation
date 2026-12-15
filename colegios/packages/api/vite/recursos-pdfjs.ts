@@ -1,5 +1,6 @@
 export { faviconCompartido } from './favicon.ts'
 export { preferenciaTema } from './tema.ts'
+export { unidadUnica } from './unidad-windows.ts'
 import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve, sep } from 'node:path'

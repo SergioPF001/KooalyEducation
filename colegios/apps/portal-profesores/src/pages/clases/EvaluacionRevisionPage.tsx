@@ -19,7 +19,7 @@ import {
   type EstadoRevision,
 } from '../../datos/revision'
 
-/** Un tono por estado, el mismo que usa el panel de actividades del inicio. */
+/** Un tono por estado. */
 const TONO: Record<EstadoRevision, string> = {
   'Por calificar': 'bg-primary-container text-primary',
   Calificado: 'bg-success-container text-on-success-container',

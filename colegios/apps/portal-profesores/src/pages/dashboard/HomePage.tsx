@@ -4,7 +4,6 @@ import { ChevronDown, Check } from 'lucide-react'
 import Sidebar from '../../components/layout/Sidebar'
 import TopNavBar from '../../components/layout/TopNavBar'
 import MobileNav from '../../components/layout/MobileNav'
-import ActividadesSemanales from '../../components/dashboard/ActividadesSemanales'
 import TarjetaCurso from '../../components/cursos/TarjetaCurso'
 import { GrillaCursosEsqueleto } from '../../components/esqueletos/Cursos'
 import { CarteleraDelPortal, EstadoCarga, EstadoVacio } from '@kooaly/api'
@@ -30,10 +29,16 @@ type Avance = 'En dictado' | 'Finalizado'
  * Periodos por los que se puede filtrar. «Periodo actual» resuelve contra el
  * año en curso, así no hay que tocar la lista cada enero.
  */
-const PERIODOS = ['Periodo actual', 'Año 2025', 'Año 2024', 'Todos los periodos'] as const
-type Periodo = (typeof PERIODOS)[number]
+type Periodo = 'Periodo actual' | `Año ${number}` | 'Todos los periodos'
 
 const ANIO_ACTUAL = new Date().getFullYear()
+
+const PERIODOS: readonly Periodo[] = [
+  'Periodo actual',
+  `Año ${ANIO_ACTUAL - 1}`,
+  `Año ${ANIO_ACTUAL - 2}`,
+  'Todos los periodos',
+]
 
 /** Devuelve el año que representa un periodo, o `null` si no filtra. */
 function anioDelPeriodo(periodo: Periodo): number | null {
@@ -132,41 +137,35 @@ export default function HomePage() {
               <SelectorPeriodo valor={periodo} onChange={setPeriodo} />
             </div>
 
-            {/* ── Tarjetas + actividades ───────────────────────────
-                La grilla ocupa lo que queda a la izquierda y el panel de
-                actividades toma la columna derecha, del mismo ancho que una
-                tarjeta. Por debajo de xl se apilan. En xl el panel llega
-                hasta el pie de la página, como en el portal de alumnos. */}
-            <div className="flex flex-col gap-5 pt-8 xl:min-h-0 xl:flex-1 xl:flex-row xl:items-stretch">
-              <div className="min-w-0 flex-1">
-                {/* Sin clases todavía es «está llegando»; sin clases con la
-                    lista ya leída es «no hay ninguna que coincida». Son dos
-                    pantallas distintas y por eso se preguntan en este orden. */}
-                {cargando && cursos.length === 0 ? (
-                  <GrillaCursosEsqueleto />
-                ) : visibles.length === 0 ? (
-                  <EstadoVacio
-                    titulo="No encontramos cursos"
-                    descripcion="Probá restableciendo los filtros para volver a ver todas tus clases."
-                    accion="Restablecer filtros"
-                    onAccion={() => {
-                      setAvance(null)
-                      setPeriodo('Todos los periodos')
-                    }}
-                  />
-                ) : (
-                  /* Las columnas se cuentan solas a partir del ancho disponible,
-                     así la tarjeta ronda los 440px del diseño en cualquier
-                     pantalla. `min(360px,100%)` evita que desborde en móvil. */
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(360px,100%),1fr))] gap-5">
-                    {visibles.map(curso => (
-                      <TarjetaCurso key={curso.id} curso={curso} />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <ActividadesSemanales className="w-full xl:h-full xl:w-[400px] xl:shrink-0" />
+            {/* ── Tarjetas ─────────────────────────────────────────
+                A todo el ancho: las actividades de la semana se ven en la
+                pestaña Actividades, no en un panel aparte del inicio. */}
+            <div className="pt-8">
+              {/* Sin clases todavía es «está llegando»; sin clases con la
+                  lista ya leída es «no hay ninguna que coincida». Son dos
+                  pantallas distintas y por eso se preguntan en este orden. */}
+              {cargando && cursos.length === 0 ? (
+                <GrillaCursosEsqueleto />
+              ) : visibles.length === 0 ? (
+                <EstadoVacio
+                  titulo="No encontramos cursos"
+                  descripcion="Probá restableciendo los filtros para volver a ver todas tus clases."
+                  accion="Restablecer filtros"
+                  onAccion={() => {
+                    setAvance(null)
+                    setPeriodo('Todos los periodos')
+                  }}
+                />
+              ) : (
+                /* Las columnas se cuentan solas a partir del ancho disponible,
+                   así la tarjeta ronda los 440px del diseño en cualquier
+                   pantalla. `min(360px,100%)` evita que desborde en móvil. */
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(360px,100%),1fr))] gap-5">
+                  {visibles.map(curso => (
+                    <TarjetaCurso key={curso.id} curso={curso} />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </main>

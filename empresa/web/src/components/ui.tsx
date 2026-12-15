@@ -1,4 +1,6 @@
 import { useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, Info, LoaderCircle, X } from 'lucide-react'
 import type { Tono } from '../lib/formato'
 
@@ -28,7 +30,7 @@ export function Boton({
       {...resto}
       disabled={disabled || cargando}
       className={unir(
-        'inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed',
+        'panel-button inline-flex h-10 items-center justify-center gap-2 rounded-[11px] px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed',
         VARIANTES[variante],
         className,
       )}
@@ -40,7 +42,7 @@ export function Boton({
 }
 
 const CAMPO =
-  'w-full rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-sm text-on-surface placeholder:text-text-muted transition-colors hover:border-border-hover focus:border-action focus:outline-none focus:ring-4 focus:ring-focus-ring disabled:bg-surface-container disabled:text-text-secondary'
+  'w-full rounded-[8px] border border-outline-variant bg-surface px-3.5 py-2.5 text-sm text-on-surface placeholder:text-text-muted transition-colors hover:border-border-hover focus:border-outline focus:outline-none focus-visible:outline-none disabled:bg-surface-container disabled:text-text-secondary'
 
 function Envoltura({ etiqueta, ayuda, error, id, children, opcional }: { etiqueta?: string; ayuda?: string; error?: string | null; id: string; children: ReactNode; opcional?: boolean }) {
   return (
@@ -91,11 +93,11 @@ export function AreaTexto({ etiqueta, ayuda, error, opcional, className, ...rest
 /** Panel blanco con el filete gris delgado del sistema de diseño. */
 export function Tarjeta({ className, children, titulo, accion, icono }: { className?: string; children: ReactNode; titulo?: ReactNode; accion?: ReactNode; icono?: ReactNode }) {
   return (
-    <section className={unir('rounded-[20px] border border-outline-variant bg-surface p-5 sm:p-6', className)}>
+    <section className={unir('panel-card rounded-[11px] border border-outline-variant bg-surface p-5 sm:p-6', className)}>
       {(titulo || accion) && (
         <header className="mb-4 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-on-surface">
-            {icono}
+            {icono && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border border-outline-variant bg-surface-container-low">{icono}</span>}
             {titulo}
           </h2>
           {accion}
@@ -104,6 +106,32 @@ export function Tarjeta({ className, children, titulo, accion, icono }: { classN
       {children}
     </section>
   )
+}
+
+const ACENTOS = {
+  violeta: 'bg-[#7752d7] text-white',
+  naranja: 'bg-[#f27422] text-white',
+  azul: 'bg-[#1688e8] text-white',
+  rosa: 'bg-[#d94e9b] text-white',
+} as const
+
+/** Tarjeta de métrica compartida por las páginas del panel. */
+export function Metrica({ titulo, valor, detalle, icono, tono = 'violeta', a }: {
+  titulo: string
+  valor: ReactNode
+  detalle?: ReactNode
+  icono: ReactNode
+  tono?: keyof typeof ACENTOS
+  a?: string
+}) {
+  const contenido = <>
+    <span className={unir('kpi-icon absolute right-4 top-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-[7px] shadow-sm', ACENTOS[tono])} aria-hidden="true">{icono}</span>
+    <span className="block min-w-0 pr-12 text-[12px] font-medium text-on-surface-variant">{titulo}</span>
+    <strong className="mt-1 block truncate text-[clamp(1.25rem,1.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.045em] text-on-surface">{valor}</strong>
+    <span className="mt-auto block truncate pt-3 text-[11px] text-on-surface-variant">{detalle ?? 'Datos actualizados'}</span>
+  </>
+  const clase = unir('kpi-card relative flex min-h-[126px] flex-col rounded-[9px] border border-outline-variant bg-surface px-5 py-[17px] text-left shadow-sm transition-[border-color,transform,box-shadow]', a && 'hover:-translate-y-0.5 hover:border-border-hover hover:shadow-md')
+  return a ? <Link to={a} className={clase}>{contenido}</Link> : <div className={clase}>{contenido}</div>
 }
 
 const TONOS: Record<Tono, string> = {
@@ -115,14 +143,29 @@ const TONOS: Record<Tono, string> = {
   violeta: 'bg-violet-container text-on-violet-container',
 }
 
+/* El estado va en un punto de color; la etiqueta es neutra, en blanco y negro. */
+const PUNTOS: Record<Tono, string> = {
+  neutro: 'bg-[#a1a1aa]',
+  info: 'bg-[#111]',
+  exito: 'bg-success',
+  aviso: 'bg-warning',
+  error: 'bg-error',
+  violeta: 'bg-[#52525b]',
+}
+
 export function Insignia({ tono = 'neutro', children }: { tono?: Tono; children: ReactNode }) {
-  return <span className={unir('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', TONOS[tono])}>{children}</span>
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface px-2 py-[3px] text-xs font-semibold whitespace-nowrap text-on-surface">
+      <span className={unir('h-1.5 w-1.5 shrink-0 rounded-full', PUNTOS[tono])} />
+      {children}
+    </span>
+  )
 }
 
 export function Aviso({ tono = 'info', titulo, children, accion }: { tono?: 'info' | 'exito' | 'aviso' | 'error'; titulo?: string; children?: ReactNode; accion?: ReactNode }) {
   const Icono = tono === 'exito' ? CheckCircle2 : tono === 'info' ? Info : AlertCircle
   return (
-    <div role={tono === 'error' ? 'alert' : 'status'} className={unir('flex items-start gap-3 rounded-2xl px-4 py-3.5 text-sm', TONOS[tono])}>
+    <div role={tono === 'error' ? 'alert' : 'status'} className={unir('flex items-start gap-3 rounded-[8px] px-4 py-3.5 text-sm', TONOS[tono])}>
       <Icono size={18} strokeWidth={2} className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         {titulo && <p className="font-semibold">{titulo}</p>}
@@ -144,7 +187,7 @@ export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
 
 export function Vacio({ icono, titulo, texto, accion }: { icono?: ReactNode; titulo: string; texto?: string; accion?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-[20px] border border-dashed border-outline-variant px-6 py-12 text-center">
+    <div className="panel-empty flex flex-col items-center rounded-[11px] border border-dashed border-outline-variant px-6 py-12 text-center">
       {icono && <div className="mb-3 text-on-surface-variant">{icono}</div>}
       <p className="font-semibold text-on-surface">{titulo}</p>
       {texto && <p className="mt-1 max-w-md text-sm text-on-surface-variant">{texto}</p>}
@@ -155,10 +198,10 @@ export function Vacio({ icono, titulo, texto, accion }: { icono?: ReactNode; tit
 
 export function Encabezado({ titulo, descripcion, accion, volver }: { titulo: ReactNode; descripcion?: ReactNode; accion?: ReactNode; volver?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="panel-heading mb-7 flex flex-col gap-4 border-b border-outline-variant pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {volver}
-        <h1 className="text-2xl font-bold tracking-tight text-on-surface sm:text-[28px]">{titulo}</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-on-surface sm:text-[32px]">{titulo}</h1>
         {descripcion && <p className="mt-1 text-sm text-on-surface-variant">{descripcion}</p>}
       </div>
       {accion && <div className="flex shrink-0 flex-wrap gap-2">{accion}</div>}
@@ -174,24 +217,27 @@ export function Dialogo({ abierto, titulo, onCerrar, children, ancho = 'max-w-lg
     return () => document.removeEventListener('keydown', alPulsar)
   }, [abierto, onCerrar])
   if (!abierto) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onMouseDown={onCerrar}>
+  /* Se monta en <body>: así ningún contenedor de la página (con scroll,
+     recorte o animación) puede encerrarlo ni cortarlo. */
+  return createPortal(
+    <div className="velo fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 pt-[8vh] sm:p-4 sm:pt-[10vh]" onMouseDown={onCerrar}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
         onMouseDown={(e) => e.stopPropagation()}
-        className={unir('aparecer flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[20px] bg-surface sombra-modal sm:rounded-[20px]', ancho)}
+        className={unir('bajar flex max-h-[84vh] w-full flex-col overflow-hidden rounded-[9px] bg-surface sombra-modal', ancho)}
       >
         <header className="flex items-center justify-between gap-3 border-b border-outline-variant px-5 py-4">
           <h2 className="text-base font-semibold">{titulo}</h2>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-hover">
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-[8px] p-1.5 text-on-surface-variant hover:bg-surface-hover">
             <X size={18} strokeWidth={2} />
           </button>
         </header>
         <div className="overflow-y-auto px-5 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

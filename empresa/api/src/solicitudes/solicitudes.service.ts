@@ -11,6 +11,7 @@ import { exigirAcceso, exigirUuid, NOMBRE_PLAN, registrarActividad } from '../co
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
 import { fechaLarga, soles } from '../correo/plantillas';
+import { notificar } from '../notificaciones/notificaciones';
 import type { AprobarDto, DatosSolicitudDto } from './solicitud.dto';
 
 export type EstadoSolicitud = 'borrador' | 'en_revision' | 'observada' | 'aprobada' | 'rechazada';
@@ -165,6 +166,12 @@ export class SolicitudesService {
         texto: reenvio ? 'El cliente corrigió y reenvió la solicitud' : 'Solicitud enviada a revisión',
         visibleCliente: true,
       });
+      await notificar(tx, 'equipo', {
+        tipo: 'solicitud',
+        titulo: `${reenvio ? 'Solicitud corregida' : 'Nueva solicitud'}: ${datos.institucion.nombre}`,
+        texto: `${usuario.nombre} la envió a revisión`,
+        enlace: `/equipo/solicitudes/${id}`,
+      });
     });
     void this.correo.enviar('solicitud_recibida', usuario.email, {
       asunto: `Recibimos la solicitud de ${datos.institucion.nombre}`,
@@ -254,6 +261,12 @@ export class SolicitudesService {
         texto: `Necesitamos que revises algunos datos: ${mensaje}`,
         visibleCliente: true,
       });
+      await notificar(tx, s.cliente_id, {
+        tipo: 'solicitud',
+        titulo: 'Revisa tu solicitud',
+        texto: mensaje,
+        enlace: `/solicitudes/${s.id}`,
+      });
     });
     await this.avisarCliente(s, 'solicitud_observada', {
       asunto: `Revisa la solicitud de ${s.nombre_institucion}`,
@@ -278,6 +291,12 @@ export class SolicitudesService {
         tipo: 'rechazada',
         texto: `Solicitud no aprobada: ${motivo}`,
         visibleCliente: true,
+      });
+      await notificar(tx, s.cliente_id, {
+        tipo: 'solicitud',
+        titulo: 'No pudimos aprobar tu solicitud',
+        texto: motivo,
+        enlace: `/solicitudes/${s.id}`,
       });
     });
     await this.avisarCliente(s, 'solicitud_rechazada', {
@@ -336,6 +355,12 @@ export class SolicitudesService {
         tipo: 'creada',
         texto: `Suscripción creada; primer pago hasta el ${fechaLarga(cobro.vence_en)}`,
         visibleCliente: true,
+      });
+      await notificar(tx, s.cliente_id, {
+        tipo: 'solicitud',
+        titulo: `¡Aprobamos la solicitud de ${nombre}!`,
+        texto: 'Ya puedes pagar tu suscripción para empezar la configuración.',
+        enlace: `/suscripciones/${sus.id}`,
       });
       return { ...sus, venceEn: cobro.vence_en };
     });

@@ -149,11 +149,12 @@ export default function ForoPage() {
         </div>
 
         <main className="flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
-          <div className="px-6 pt-6 sm:px-7">
-            {/* La lista tiene su propio esqueleto en la primera carga. Si ya
-                hay posts, se conservan durante una recarga en vez de taparlos
-                con el spinner genérico «Cargando el foro». */}
-            {(errorAulas ?? error) && (
+          {/* La lista tiene su propio esqueleto en la primera carga. Si ya hay
+              posts, se conservan durante una recarga en vez de taparlos con
+              el spinner genérico «Cargando el foro». El contenedor solo existe
+              con un error: vacío, sumaba aire entre la barra y el buscador. */}
+          {(errorAulas ?? error) && (
+            <div className="px-6 pt-4 sm:px-7">
               <EstadoCarga
                 cargando={false}
                 error={errorAulas ?? error}
@@ -163,9 +164,9 @@ export default function ForoPage() {
                 }}
                 que="el foro"
               />
-            )}
-          </div>
-          <div className="mx-auto flex w-full max-w-[1285px] gap-10 px-6 pb-10 pt-6 xl:gap-16">
+            </div>
+          )}
+          <div className="mx-auto flex w-full max-w-[1285px] gap-8 px-6 pb-10 pt-4">
             {/* ── Hilo ─────────────────────────────────────────────── */}
             <section className="flex min-w-0 flex-1 flex-col xl:max-w-[860px]">
               {/* Barra de herramientas: buscar, filtrar, publicar */}
@@ -370,8 +371,9 @@ export default function ForoPage() {
               )}
             </section>
 
-            {/* ── Comunidad ────────────────────────────────────────── */}
-            <div className="hidden xl:block">
+            {/* ── Comunidad ────────────────────────────────────────────
+                Una línea gris delgada, de todo el alto, la separa del hilo. */}
+            <div className="hidden border-l border-outline-variant pl-8 xl:block">
               <PanelComunidad comunidad={comunidadAula} />
             </div>
           </div>
@@ -442,10 +444,10 @@ function TarjetaPost({
     /* Un tema fijado se despega del resto con su fondo pastel, que es lo
        primero que se ve al entrar al foro. */
     <article
-      className={`group relative rounded-lg px-4 py-3 transition-colors ${
+      className={`group relative px-4 py-3 transition-colors ${
         post.fijado
           ? `mb-1 ${FONDO_FIJADO} hover:brightness-[0.99]`
-          : "border-b border-outline-variant hover:bg-surface-container"
+          : "rounded-lg border-b border-outline-variant hover:bg-surface-container"
       }`}
     >
       <Link

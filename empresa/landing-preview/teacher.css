@@ -1,0 +1,3 @@
+@import '../../colegios/apps/portal-profesores/src/index.css';
+@source '../../colegios/apps/portal-profesores/src';
+@source './teacher.tsx';

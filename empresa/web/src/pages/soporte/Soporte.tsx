@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, LifeBuoy, MessageSquarePlus, Send } from 'lucide-react'
+import { ArrowLeft, CircleCheck, Clock3, MessageSquarePlus, Send, Ticket as IconoTicket, TriangleAlert } from 'lucide-react'
 import { api, mensajeAmable } from '../../lib/api'
 import { useSesion } from '../../lib/sesion'
 import { useDatos } from '../../lib/usarDatos'
 import { CATEGORIA_TICKET, ESTADO_TICKET, fechaHora, hace } from '../../lib/formato'
 import type { EstadoTicket, Miembro, ResumenSuscripcion, ResumenTicket, Ticket } from '../../lib/tipos'
-import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
+import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Metrica, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
 
 const PRIORIDAD = { baja: 'Baja', media: 'Media', alta: 'Alta' }
 
@@ -65,6 +65,8 @@ export function Tickets() {
   const [filtro, setFiltro] = useState<'abiertos' | EstadoTicket | ''>(equipo ? 'abiertos' : '')
   const ruta = filtro === 'abiertos' ? '/tickets?abiertos=1' : filtro ? `/tickets?estado=${filtro}` : '/tickets'
   const { datos, cargando, error } = useDatos<ResumenTicket[]>(ruta)
+  const { datos: listadoCompleto } = useDatos<ResumenTicket[]>(equipo && filtro !== '' ? '/tickets' : null)
+  const todos = listadoCompleto ?? datos ?? []
   const nuevo = parametros.get('nuevo') === '1'
   const cerrarNuevo = () => setParametros({}, { replace: true })
 
@@ -75,6 +77,12 @@ export function Tickets() {
         descripcion={equipo ? 'Tickets de los clientes. Los que esperan tu respuesta van primero.' : 'Tus consultas con el equipo de Kooaly.'}
         accion={!equipo && <Boton icono={<MessageSquarePlus size={16} />} onClick={() => setParametros({ nuevo: '1' })}>Nuevo ticket</Boton>}
       />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo={equipo ? 'Tickets recibidos' : 'Mis tickets'} valor={todos.length} detalle="En todos los estados" icono={<IconoTicket size={20} />} tono="violeta" />
+        <Metrica titulo="En atención" valor={todos.filter(t => t.estado === 'abierto' || t.estado === 'en_progreso').length} detalle="Pendientes del equipo" icono={<Clock3 size={20} />} tono="azul" />
+        <Metrica titulo={equipo ? 'Urgentes' : 'Por responder'} valor={todos.filter(t => equipo ? t.prioridad === 'alta' && t.estado !== 'resuelto' && t.estado !== 'cerrado' : t.estado === 'esperando_cliente').length} detalle={equipo ? 'Prioridad alta sin cerrar' : 'Esperan tu respuesta'} icono={equipo ? <TriangleAlert size={20} /> : <MessageSquarePlus size={20} />} tono="naranja" />
+        <Metrica titulo="Resueltos" valor={todos.filter(t => t.estado === 'resuelto' || t.estado === 'cerrado').length} detalle="Conversaciones terminadas" icono={<CircleCheck size={20} />} tono="rosa" />
+      </div>
       {equipo && (
         <div className="mb-5 flex flex-wrap gap-2">
           {([['abiertos', 'Pendientes'], ['esperando_cliente', 'Esperando cliente'], ['resuelto', 'Resueltos'], ['cerrado', 'Cerrados'], ['', 'Todos']] as const).map(([k, v]) => (
@@ -82,7 +90,7 @@ export function Tickets() {
               key={k}
               type="button"
               onClick={() => setFiltro(k)}
-              className={unir('rounded-full px-3.5 py-1.5 text-sm font-medium', filtro === k ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
+              className={unir('rounded-[8px] px-3.5 py-1.5 text-sm font-medium', filtro === k ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
             >
               {v}
             </button>
@@ -93,9 +101,9 @@ export function Tickets() {
       {cargando && !datos ? (
         <Cargando />
       ) : !datos?.length ? (
-        <Vacio icono={<LifeBuoy size={28} strokeWidth={1.75} />} titulo={equipo ? 'Nada pendiente por aquí' : 'Aún no tienes tickets'} texto={equipo ? undefined : 'Si tienes una duda o un problema, abre un ticket y te respondemos lo antes posible.'} />
+        <Vacio icono={<IconoTicket size={28} strokeWidth={1.75} />} titulo={equipo ? 'Nada pendiente por aquí' : 'Aún no tienes tickets'} texto={equipo ? undefined : 'Si tienes una duda o un problema, abre un ticket y te respondemos lo antes posible.'} />
       ) : (
-        <ul className="divide-y divide-outline-variant overflow-hidden rounded-[20px] border border-outline-variant bg-surface">
+        <ul className="divide-y divide-outline-variant overflow-hidden rounded-[9px] border border-outline-variant bg-surface">
           {datos.map((t) => (
             <li key={t.id}>
               <Link to={`/soporte/${t.id}`} className="flex flex-col gap-2 px-5 py-4 hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between">
@@ -178,7 +186,7 @@ export function TicketDetalle() {
               const mio = equipo ? m.es_equipo : !m.es_equipo
               return (
                 <li key={m.id} className={unir('flex', mio ? 'justify-end' : 'justify-start')}>
-                  <div className={unir('max-w-[85%] rounded-2xl px-4 py-3', mio ? 'bg-primary-container' : 'border border-outline-variant bg-surface')}>
+                  <div className={unir('max-w-[85%] rounded-[8px] px-4 py-3', mio ? 'bg-primary-container' : 'border border-outline-variant bg-surface')}>
                     <p className="text-xs font-semibold text-on-surface-variant">
                       {m.es_equipo ? `${m.autor} · Kooaly` : m.autor} · {fechaHora(m.creado_en)}
                     </p>
@@ -192,7 +200,7 @@ export function TicketDetalle() {
           {t.estado === 'cerrado' ? (
             <Aviso tono="info">Este ticket está cerrado. Si necesitas algo más, abre uno nuevo.</Aviso>
           ) : (
-            <form onSubmit={responder} className="rounded-[20px] border border-outline-variant bg-surface p-4">
+            <form onSubmit={responder} className="rounded-[9px] border border-outline-variant bg-surface p-4">
               <AreaTexto aria-label="Respuesta" placeholder={equipo ? `Responder a ${t.cliente.nombre}…` : 'Escribe tu mensaje…'} value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} maxLength={5000} className="border-0 px-0 focus:ring-0" />
               <div className="mt-3 flex items-center justify-between gap-3">
                 <p className="text-xs text-on-surface-variant">{equipo ? 'El cliente recibirá un correo con tu respuesta.' : 'Te avisaremos por correo cuando respondamos.'}</p>

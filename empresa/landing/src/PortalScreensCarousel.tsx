@@ -63,7 +63,7 @@ export default function PortalScreensCarousel({ id, portal, title, description, 
         {screens.map((screen, index) => (
           <figure className="students-carousel-card" key={screen.image} role="group" aria-roledescription="diapositiva" aria-label={`${index + 1} de ${screens.length}: ${screen.title}`}>
             <div className="students-carousel-image">
-              <img src={`/portal-${portal}/${screen.image}.png`} alt={`Captura del portal de ${portalName}: ${screen.title}`} loading="lazy" decoding="async" draggable={false} />
+              <img src={`/portal-${portal}/${screen.image}.png?v=20261214-tareas-nivel`} alt={`Captura del portal de ${portalName}: ${screen.title}`} loading="lazy" decoding="async" draggable={false} />
             </div>
             <figcaption><strong>{screen.title}</strong>{' '}{screen.description}</figcaption>
           </figure>

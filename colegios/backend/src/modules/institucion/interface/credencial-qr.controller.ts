@@ -4,6 +4,7 @@ import { Allow } from 'class-validator';
 import {
   ActorActual,
   Permisos,
+  Personal,
 } from '../../../shared/autorizacion/decoradores';
 import type { Actor } from '../../../shared/autorizacion/actor';
 import { CredencialQrService } from '../application/credencial-qr.service';
@@ -17,6 +18,7 @@ class GuardarCredencialQrDto {
 @Controller('institucion/credencial-qr')
 export class CredencialQrController {
   constructor(private readonly credenciales: CredencialQrService) {}
+  @Personal()
   @Get()
   leer(@ActorActual() actor: Actor) {
     return this.credenciales.leer(actor.institucionId);

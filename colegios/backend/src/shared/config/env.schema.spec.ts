@@ -48,6 +48,20 @@ describe('Configuración segura', () => {
     OTP_SECRETO: 'o'.repeat(48),
     SECRETOS_CLAVE: 's'.repeat(48),
   };
+  it.each(['0.0.0.0', '::', '203.0.113.7'])(
+    'en producción no deja abrir la API al exterior (%s)',
+    (API_HOST) => {
+      expect(() => validarEnv({ ...produccion, API_HOST })).toThrow('API_HOST');
+      /* En desarrollo sí: la app móvil entra desde un teléfono por el Wi-Fi. */
+      expect(validarEnv({ ...base, API_HOST }).API_HOST).toBe(API_HOST);
+    },
+  );
+  it('en producción admite solo el propio servidor', () => {
+    expect(validarEnv({ ...produccion, API_HOST: '127.0.0.1' }).API_HOST).toBe(
+      '127.0.0.1',
+    );
+    expect(validarEnv(produccion).API_HOST).toBeUndefined();
+  });
   it('no permite HTTP ni excepción MFA en producción', () => {
     expect(() =>
       validarEnv({ ...produccion, CORS_ORIGINS: 'http://portal.example' }),

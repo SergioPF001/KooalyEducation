@@ -29,6 +29,12 @@ export const envSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
     PORT: puerto.default(3000),
+    /**
+     * En qué interfaz escucha. Sin valor: en producción solo `127.0.0.1` —al
+     * backend le habla nginx, desde el mismo servidor— y en desarrollo todas,
+     * que es como entra la app móvil desde un teléfono en el Wi-Fi.
+     */
+    API_HOST: z.string().min(1).optional(),
 
     /** Orígenes de los cuatro portales, separados por coma. */
     CORS_ORIGINS: z
@@ -83,8 +89,11 @@ export const envSchema = z
     /** Vida del token de acceso, en segundos. Corta: los permisos viajan dentro. */
     JWT_EXPIRA_SEGUNDOS: z.coerce.number().int().min(60).max(3600).default(900),
     REFRESH_EXPIRA_DIAS: z.coerce.number().int().min(1).default(30),
-    /** Cinco errores en la ventana bloquean temporalmente ese origen de acceso. */
+    /** Cinco errores en la ventana bloquean esa cuenta solo desde esa IP. */
     LOGIN_INTENTOS_MAXIMOS: z.coerce.number().int().min(1).max(5).default(5),
+    /** Errores de una IP contra cualquier cuenta antes de frenar la IP entera.
+     * Alto a propósito: todo un colegio sale a internet con la misma. */
+    LOGIN_INTENTOS_IP: z.coerce.number().int().min(20).max(1000).default(100),
     LOGIN_VENTANA_SEGUNDOS: z.coerce
       .number()
       .int()
@@ -317,6 +326,20 @@ export const envSchema = z
             'Usa orígenes exactos sin rutas ni comodines, y HTTPS en producción',
         });
       }
+    }
+    /* Abierta al exterior, la API se salta nginx: sin HTTPS, sin sus límites y
+       con el puerto a la vista de cualquier escáner. Mejor no arrancar. */
+    if (
+      entorno.NODE_ENV === 'production' &&
+      entorno.API_HOST &&
+      !['127.0.0.1', '::1', 'localhost'].includes(entorno.API_HOST)
+    ) {
+      contexto.addIssue({
+        code: 'custom',
+        path: ['API_HOST'],
+        message:
+          'En producción la API solo escucha en el propio servidor (127.0.0.1); publícala con nginx',
+      });
     }
     if (
       entorno.NODE_ENV === 'production' &&

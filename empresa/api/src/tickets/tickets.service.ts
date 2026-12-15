@@ -9,6 +9,7 @@ import { esEquipo, type Usuario } from '../auth/sesion';
 import { Bd } from '../bd/bd.service';
 import { exigirAcceso, exigirUuid } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
+import { notificar } from '../notificaciones/notificaciones';
 import { CorreoService } from '../correo/correo.service';
 
 export const CATEGORIAS = ['tecnico', 'facturacion', 'implementacion', 'cuenta', 'otro'] as const;
@@ -113,6 +114,12 @@ export class TicketsService {
         usuario.id,
         datos.mensaje,
       ]);
+      await notificar(tx, 'equipo', {
+        tipo: 'ticket',
+        titulo: `Ticket #${t.numero}: ${datos.asunto}`,
+        texto: `${usuario.nombre} abrió un ticket`,
+        enlace: `/soporte/${t.id}`,
+      });
       return t;
     });
     void this.correo.avisarEquipo('aviso_ticket', {
@@ -143,6 +150,21 @@ export class TicketsService {
         `UPDATE tickets SET estado = $2, asignado_a = COALESCE(asignado_a, $3), actualizado_en = now() WHERE id = $1`,
         [t.id, estado, equipo ? usuario.id : null],
       );
+      if (equipo) {
+        await notificar(tx, t.cliente_id, {
+          tipo: 'ticket',
+          titulo: `Respondimos tu ticket #${t.numero}`,
+          texto: texto.slice(0, 160),
+          enlace: `/soporte/${t.id}`,
+        });
+      } else {
+        await notificar(tx, t.asignado_a ?? 'equipo', {
+          tipo: 'ticket',
+          titulo: `Nueva respuesta en el ticket #${t.numero}`,
+          texto: `${usuario.nombre}: ${texto.slice(0, 140)}`,
+          enlace: `/soporte/${t.id}`,
+        });
+      }
     });
     if (equipo) {
       const cliente = await this.bd.uno<{ email: string }>(`SELECT email FROM usuarios WHERE id = $1`, [

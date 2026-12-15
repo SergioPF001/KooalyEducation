@@ -45,10 +45,12 @@ async function arrancar() {
 
   await migrar(app.get(Bd).pool, (m) => log.log(m));
 
-  // Detrás del proxy inverso local (nginx) la IP real llega en X-Forwarded-For.
+  /* La IP real llega en X-Forwarded-For, que escribe nginx. Solo se le cree a
+     quien habla desde este servidor; en un contenedor, nginx aparece con la
+     dirección privada de la red de Docker. */
   (app.getHttpAdapter().getInstance() as { set: (k: string, v: unknown) => void }).set(
     'trust proxy',
-    'loopback',
+    config.EN_CONTENEDOR ? ['loopback', 'uniquelocal'] : 'loopback',
   );
 
   app.use(helmet({ strictTransportSecurity: config.esProduccion ? undefined : false }));
@@ -84,7 +86,10 @@ async function arrancar() {
   );
   app.enableShutdownHooks();
 
-  await app.listen(config.PUERTO);
+  // En producción solo le habla nginx, desde este mismo servidor: el puerto no existe hacia afuera.
+  const interfaz =
+    config.API_HOST ?? (config.esProduccion && !config.EN_CONTENEDOR ? '127.0.0.1' : undefined);
+  await (interfaz ? app.listen(config.PUERTO, interfaz) : app.listen(config.PUERTO));
   log.log(`empresa-api en http://localhost:${config.PUERTO}/api/v1 (pagos: ${config.PAGOS_MODO})`);
 }
 

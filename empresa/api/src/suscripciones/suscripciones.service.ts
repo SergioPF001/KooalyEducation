@@ -11,7 +11,10 @@ import { Bd, type Consultor } from '../bd/bd.service';
 import { exigirAcceso, exigirUuid, NOMBRE_PLAN, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
+import { notificar } from '../notificaciones/notificaciones';
 import { fechaLarga, soles } from '../correo/plantillas';
+import type { Facturacion } from '../facturas/facturas';
+import { rucValido } from '../solicitudes/solicitud.dto';
 
 export type EstadoSuscripcion =
   | 'pendiente_pago'
@@ -44,6 +47,8 @@ interface FilaSuscripcion {
   implementacion: Record<string, boolean>;
   dominio: string | null;
   urls: Partial<Record<(typeof PORTALES)[number], string>>;
+  facturacion: Facturacion;
+  cancelar_al_vencer: boolean;
   inicio: string | null;
   vence_en: string | null;
   creado_en: Date;
@@ -72,7 +77,7 @@ export class SuscripcionesService {
 
   private async resumenes(donde: string, params: unknown[]) {
     return this.bd.consultar(
-      `SELECT s.id, s.nombre_institucion, s.plan, s.ciclo, s.monto, s.estado, s.inicio, s.vence_en,
+      `SELECT s.id, s.nombre_institucion, s.plan, s.ciclo, s.monto, s.estado, s.inicio, s.vence_en, s.urls, s.cancelar_al_vencer,
               s.dominio, s.creado_en, c.nombre AS cliente_nombre, c.email AS cliente_email,
               p.id AS cobro_pendiente_id, p.monto AS cobro_pendiente_monto, p.vence_en AS cobro_pendiente_vence
          FROM suscripciones s
@@ -114,7 +119,7 @@ export class SuscripcionesService {
     const [cliente, cobros, actividad, recordatorios] = await Promise.all([
       this.bd.uno(`SELECT id, nombre, email, telefono FROM usuarios WHERE id = $1`, [s.cliente_id]),
       this.bd.consultar(
-        `SELECT id, concepto, periodo_inicio, periodo_fin, monto, vence_en, estado, pagado_en, metodo, referencia
+        `SELECT id, concepto, periodo_inicio, periodo_fin, monto, vence_en, estado, pagado_en, metodo, referencia, comprobante
            FROM cobros WHERE suscripcion_id = $1 ${equipo ? '' : `AND estado <> 'anulado'`}
           ORDER BY vence_en DESC, creado_en DESC`,
         [s.id],
@@ -178,6 +183,12 @@ export class SuscripcionesService {
           texto: `Listo: ${titulo}`,
           visibleCliente: true,
         });
+        await notificar(tx, s.cliente_id, {
+          tipo: 'implementacion',
+          titulo: `Avance en ${s.nombre_institucion}`,
+          texto: `Listo: ${titulo}`,
+          enlace: `/suscripciones/${s.id}`,
+        });
       }
     });
     return this.obtener(id, autor);
@@ -211,6 +222,12 @@ export class SuscripcionesService {
         tipo: 'activada',
         texto: `Portales entregados. Periodo vigente hasta el ${fechaLarga(f.vence_en)}`,
         visibleCliente: true,
+      });
+      await notificar(tx, s.cliente_id, {
+        tipo: 'portales',
+        titulo: '¡Tus portales están en línea!',
+        texto: `Ya puedes ingresar a los portales de ${s.nombre_institucion}.`,
+        enlace: `/suscripciones/${s.id}`,
       });
       return f;
     });
@@ -269,7 +286,129 @@ export class SuscripcionesService {
         texto: motivo ? `${textos[estado]}: ${motivo}` : textos[estado],
         visibleCliente: true,
       });
+      await notificar(tx, s.cliente_id, {
+        tipo: 'suscripcion',
+        titulo: `${textos[estado]}: ${s.nombre_institucion}`,
+        texto: motivo || null,
+        enlace: `/suscripciones/${s.id}`,
+      });
     });
+  }
+
+  // ── Cliente: facturación y cancelación ────────────────────────────────
+
+  async actualizarFacturacion(id: string, usuario: Usuario, datos: Facturacion) {
+    const s = await this.fila(id);
+    exigirAcceso(s.cliente_id, usuario, 'la suscripción');
+    const limpio: Facturacion = {};
+    for (const k of ['razonSocial', 'ruc', 'direccion', 'correo'] as const) {
+      const v = datos[k]?.trim();
+      if (v) limpio[k] = v;
+    }
+    if (limpio.ruc && !rucValido(limpio.ruc))
+      throw new BadRequestException('El RUC no es válido (11 dígitos)');
+    await this.bd.ejecutar(
+      `UPDATE suscripciones SET facturacion = $2, actualizado_en = now() WHERE id = $1`,
+      [s.id, limpio],
+    );
+    return this.obtener(id, usuario);
+  }
+
+  /**
+   * El cliente cancela. Si ya pagó el periodo en curso, el servicio sigue
+   * hasta su fin y no se renueva; si no hay nada pagado por delante (por pagar,
+   * vencida o suspendida), se cancela ya. Durante la implementación —ya
+   * cobrada, portales a medio configurar— se conversa con soporte.
+   */
+  async solicitarCancelacion(id: string, usuario: Usuario, motivo: string) {
+    const s = await this.fila(id);
+    if (s.cliente_id !== usuario.id) throw new NotFoundException('No encontramos la suscripción');
+    if (s.estado === 'cancelada') throw new ConflictException('La suscripción ya está cancelada');
+    if (s.cancelar_al_vencer) throw new ConflictException('La cancelación ya está programada');
+    if (s.estado === 'en_implementacion') {
+      throw new ConflictException(
+        'Estamos configurando tus portales: para cancelar ahora escríbenos a soporte y vemos la devolución contigo.',
+      );
+    }
+    const inmediata = s.estado !== 'activa';
+    await this.bd.transaccion(async (tx) => {
+      if (inmediata) {
+        await tx.ejecutar(
+          `UPDATE suscripciones SET estado = 'cancelada', motivo_cancelacion = $2, cancelacion_solicitada_en = now(),
+                  actualizado_en = now() WHERE id = $1`,
+          [s.id, motivo],
+        );
+        await tx.ejecutar(
+          `UPDATE cobros SET estado = 'anulado' WHERE suscripcion_id = $1 AND estado = 'pendiente'`,
+          [s.id],
+        );
+      } else {
+        await tx.ejecutar(
+          `UPDATE suscripciones SET cancelar_al_vencer = true, motivo_cancelacion = $2, cancelacion_solicitada_en = now(),
+                  actualizado_en = now() WHERE id = $1`,
+          [s.id, motivo],
+        );
+        // La renovación ya generada para el periodo siguiente deja de cobrarse.
+        await tx.ejecutar(
+          `UPDATE cobros SET estado = 'anulado' WHERE suscripcion_id = $1 AND estado = 'pendiente' AND periodo_inicio >= $2`,
+          [s.id, s.vence_en],
+        );
+      }
+      await registrarActividad(tx, {
+        suscripcionId: s.id,
+        autorId: usuario.id,
+        tipo: 'cancelacion',
+        texto: inmediata
+          ? `Suscripción cancelada por el cliente: ${motivo}`
+          : `Cancelación programada: el servicio sigue hasta el ${fechaLarga(s.vence_en!)} y no se renovará (${motivo})`,
+        visibleCliente: true,
+      });
+      await notificar(tx, 'equipo', {
+        tipo: 'suscripcion',
+        titulo: `${s.nombre_institucion} ${inmediata ? 'canceló su suscripción' : 'programó la cancelación'}`,
+        texto: motivo,
+        enlace: `/equipo/suscripciones/${s.id}`,
+      });
+    });
+    void this.avisarCliente(s, 'cancelacion', {
+      asunto: `Cancelación de ${s.nombre_institucion}`,
+      titulo: inmediata ? 'Cancelamos tu suscripción' : 'Programamos la cancelación',
+      parrafos: inmediata
+        ? ['Tu suscripción quedó cancelada y no se generarán más cobros.']
+        : [
+            `Tus portales siguen funcionando hasta el ${fechaLarga(s.vence_en!)}. Después de esa fecha la suscripción no se renovará.`,
+            'Si cambias de opinión, puedes reanudarla desde tu panel antes de esa fecha.',
+          ],
+      boton: { texto: 'Ver mi suscripción', url: `${this.config.URL_WEB}/suscripciones/${s.id}` },
+    });
+    return { inmediata, hasta: inmediata ? null : s.vence_en };
+  }
+
+  async reanudar(id: string, usuario: Usuario) {
+    const s = await this.fila(id);
+    if (s.cliente_id !== usuario.id) throw new NotFoundException('No encontramos la suscripción');
+    if (!s.cancelar_al_vencer || s.estado !== 'activa')
+      throw new ConflictException('No hay una cancelación programada');
+    await this.bd.transaccion(async (tx) => {
+      await tx.ejecutar(
+        `UPDATE suscripciones SET cancelar_al_vencer = false, motivo_cancelacion = NULL, cancelacion_solicitada_en = NULL,
+                actualizado_en = now() WHERE id = $1`,
+        [s.id],
+      );
+      await registrarActividad(tx, {
+        suscripcionId: s.id,
+        autorId: usuario.id,
+        tipo: 'reanudada',
+        texto: 'El cliente reanudó la suscripción: seguirá renovándose',
+        visibleCliente: true,
+      });
+      await notificar(tx, 'equipo', {
+        tipo: 'suscripcion',
+        titulo: `${s.nombre_institucion} reanudó su suscripción`,
+        enlace: `/equipo/suscripciones/${s.id}`,
+      });
+    });
+    return this.obtener(id, usuario);
   }
 
   // ── Cobros ───────────────────────────────────────────────────────────
@@ -301,7 +440,8 @@ export class SuscripcionesService {
     if (cobro.estado === 'anulado') throw new ConflictException('El cobro está anulado');
 
     await tx.ejecutar(
-      `UPDATE cobros SET estado = 'pagado', pagado_en = now(), metodo = $2, referencia = $3, registrado_por = $4
+      `UPDATE cobros SET estado = 'pagado', pagado_en = now(), metodo = $2, referencia = $3, registrado_por = $4,
+             comprobante = nextval('comprobantes_seq')
         WHERE id = $1`,
       [cobro.id, pago.metodo, pago.referencia ?? null, pago.registradoPor ?? null],
     );
@@ -330,6 +470,20 @@ export class SuscripcionesService {
       texto,
       visibleCliente: true,
     });
+    await notificar(tx, s.cliente_id, {
+      tipo: 'pago',
+      titulo: `Pago recibido: ${soles(cobro.monto)}`,
+      texto: cobro.concepto,
+      enlace: `/suscripciones/${s.id}`,
+    });
+    if (s.estado === 'pendiente_pago') {
+      await notificar(tx, 'equipo', {
+        tipo: 'pago',
+        titulo: `${s.nombre_institucion} pagó: iniciar implementación`,
+        texto: `${soles(cobro.monto)} · ${cobro.concepto}`,
+        enlace: `/equipo/suscripciones/${s.id}`,
+      });
+    }
     const primero = s.estado === 'pendiente_pago';
     this.log.log(`Cobro ${cobro.id} pagado por ${pago.metodo}`);
     // Los correos salen después del COMMIT: quien llama ejecuta `avisar()` al terminar.

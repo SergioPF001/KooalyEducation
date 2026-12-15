@@ -225,4 +225,5 @@ export { ContextoInstitucion, comoDataUrl, useInstitucion, type EstadoInstitucio
 export { ProveedorInstitucion } from './institucion/ProveedorInstitucion'
 export { LogoSidebar } from './institucion/LogoSidebar'
 export { MarcaSidebar, urlMarcaSidebar, MARCA_SIDEBAR_PREDETERMINADA } from './institucion/MarcaSidebar'
+export { TooltipRail } from './TooltipRail'
 export type { CampoCredencial, FuenteCredencial, PiezaCredencial, DisenoCredencialQr, ConfiguracionCredencialQr } from './credencial-qr'

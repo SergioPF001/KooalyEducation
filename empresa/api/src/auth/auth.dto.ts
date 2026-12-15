@@ -48,3 +48,8 @@ export class CambioContrasenaDto {
 }
 
 export { CONTRASENA, MENSAJE_CONTRASENA };
+
+export class GoogleDto {
+  /** El token de acceso que entrega la ventana de Google en el navegador. */
+  @IsString() @Length(20, 4096) token!: string;
+}

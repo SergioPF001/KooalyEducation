@@ -114,7 +114,7 @@ function Opcion({ elegida, onElegir, titulo, detalle, extra }: { elegida: boolea
       aria-checked={elegida}
       onClick={onElegir}
       className={unir(
-        'flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-colors',
+        'flex w-full items-start gap-3 rounded-[8px] border p-4 text-left transition-colors',
         elegida ? 'border-action bg-primary-container ring-1 ring-action' : 'border-outline-variant bg-surface hover:border-border-hover',
       )}
     >
@@ -276,7 +276,7 @@ function Formulario({ solicitud, onEnviada }: { solicitud: Solicitud; onEnviada:
                   {['inicial', 'primaria', 'secundaria'].map((n) => {
                     const activo = inst.niveles?.includes(n) ?? false
                     return (
-                      <label key={n} className={unir('flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm capitalize', activo ? 'border-action bg-primary-container text-primary' : 'border-outline-variant')}>
+                      <label key={n} className={unir('flex cursor-pointer items-center gap-2 rounded-[8px] border px-3.5 py-2 text-sm capitalize', activo ? 'border-action bg-primary-container text-primary' : 'border-outline-variant')}>
                         <input type="checkbox" className="sr-only" checked={activo} onChange={() => setInst({ niveles: activo ? inst.niveles!.filter((x) => x !== n) : [...(inst.niveles ?? []), n] })} />
                         {activo && <Check size={14} strokeWidth={3} />}
                         {n}
@@ -307,11 +307,11 @@ function Formulario({ solicitud, onEnviada }: { solicitud: Solicitud; onEnviada:
           <div className="flex flex-col gap-5">
             <p className="text-sm text-text-secondary">Las personas responsables de la institución con quienes coordinaremos: director, promotor, administrador…</p>
             {enc.map((x, n) => (
-              <div key={n} className="rounded-2xl border border-outline-variant p-4">
+              <div key={n} className="rounded-[8px] border border-outline-variant bg-surface p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-sm font-semibold">Encargado {n + 1}</p>
                   {enc.length > 1 && (
-                    <button type="button" onClick={() => setD({ ...d, encargados: enc.filter((_, k) => k !== n) })} className="rounded-full p-1.5 text-on-surface-variant hover:bg-surface-hover hover:text-error" aria-label={`Quitar encargado ${n + 1}`}>
+                    <button type="button" onClick={() => setD({ ...d, encargados: enc.filter((_, k) => k !== n) })} className="rounded-[8px] p-1.5 text-on-surface-variant hover:bg-surface-hover hover:text-error" aria-label={`Quitar encargado ${n + 1}`}>
                       <Trash2 size={16} />
                     </button>
                   )}
@@ -418,7 +418,7 @@ function Formulario({ solicitud, onEnviada }: { solicitud: Solicitud; onEnviada:
             <Campo etiqueta="Horario de preferencia" opcional value={d.contacto?.horario ?? ''} onChange={(e) => setContacto({ horario: e.target.value })} placeholder="Lunes a viernes, de 9 a. m. a 1 p. m." maxLength={120} />
             <AreaTexto etiqueta="Comentarios o dudas" opcional value={d.comentarios ?? ''} onChange={(e) => setD({ ...d, comentarios: e.target.value })} maxLength={2000} />
             <label className="flex items-start gap-2.5 text-sm text-text-secondary">
-              <input type="checkbox" checked={d.aceptaTerminos ?? false} onChange={(e) => setD({ ...d, aceptaTerminos: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#2d6ef0]" />
+              <input type="checkbox" checked={d.aceptaTerminos ?? false} onChange={(e) => setD({ ...d, aceptaTerminos: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#111]" />
               <span>Confirmo que los datos son correctos y acepto los términos y condiciones y la política de privacidad de Kooaly.</span>
             </label>
             {errores.terminos && <p className="-mt-3 text-xs font-medium text-error">{errores.terminos}</p>}
@@ -468,7 +468,7 @@ function Estado({ s }: { s: Solicitud }) {
         )}
         {s.estado === 'rechazada' && <Aviso tono="error" titulo="No pudimos aprobar esta solicitud">{s.mensaje_revision}</Aviso>}
         {s.estado === 'aprobada' && s.suscripcion && (
-          <Aviso tono="exito" titulo="¡Solicitud aprobada!" accion={<Link to={`/suscripciones/${s.suscripcion.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover">Ir a mi suscripción <ArrowRight size={16} /></Link>}>
+          <Aviso tono="exito" titulo="¡Solicitud aprobada!" accion={<Link to={`/suscripciones/${s.suscripcion.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover">Ir a mi suscripción <ArrowRight size={16} /></Link>}>
             {s.mensaje_revision ?? 'Ya puedes pagar tu suscripción para que empecemos con la configuración.'}
           </Aviso>
         )}
@@ -482,7 +482,7 @@ function Estado({ s }: { s: Solicitud }) {
           <Tarjeta>
             <p className="text-sm font-semibold">¿Tienes alguna duda?</p>
             <p className="mt-1 text-sm text-on-surface-variant">Escríbenos y te respondemos lo antes posible.</p>
-            <Link to="/soporte?nuevo=1" className="mt-4 inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-hover">
+            <Link to="/soporte?nuevo=1" className="mt-4 inline-flex h-9 items-center gap-2 rounded-[8px] border border-outline-variant px-4 text-sm font-semibold hover:bg-surface-hover">
               <MessageCircle size={16} /> Contactar a soporte
             </Link>
           </Tarjeta>

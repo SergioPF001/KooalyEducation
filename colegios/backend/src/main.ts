@@ -78,18 +78,30 @@ async function arrancar(): Promise<void> {
     origin: config.origenesCors,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    /* `Idempotency-Key` la manda el registro de pagos (`POST /tesoreria/pagos`)
+       para que un reintento no cobre dos veces. Sin ella en esta lista el
+       navegador cortaba la petición en el preflight y el portal lo mostraba
+       como «problemas de conexión». */
     allowedHeaders: [
       'Content-Type',
       'Authorization',
       'X-Request-Id',
       'Range',
       'If-Range',
+      'Idempotency-Key',
     ],
     maxAge: 600,
     /* `Content-Range` es el que dice el tamaño total en una descarga por
        tramos; sin exponerlo, el visor de PDF no sabría cuánto mide el
        documento que está armando. */
-    exposedHeaders: ['x-request-id', 'Content-Range', 'Accept-Ranges'],
+    exposedHeaders: [
+      'x-request-id',
+      'Content-Range',
+      'Accept-Ranges',
+      /* El cliente lo lee para saber cuánto esperar tras un 429; sin
+         exponerlo, en otro origen siempre leía nulo y esperaba 2 s fijos. */
+      'Retry-After',
+    ],
   });
 
   app.setGlobalPrefix('api');
@@ -134,9 +146,15 @@ async function arrancar(): Promise<void> {
      corta peticiones a medias y deja transacciones abiertas. */
   app.enableShutdownHooks();
 
+  /* En producción, solo en el propio servidor: el único que le habla es nginx.
+     El puerto no existe para nadie de afuera, aunque el firewall falle. */
   const puerto = config.get('PORT');
-  await app.listen(puerto);
-  log.log(`Escuchando en :${puerto} · entorno ${config.get('NODE_ENV')}`);
+  const interfaz =
+    config.get('API_HOST') ?? (config.esProduccion ? '127.0.0.1' : undefined);
+  await (interfaz ? app.listen(puerto, interfaz) : app.listen(puerto));
+  log.log(
+    `Escuchando en ${interfaz ?? 'todas las interfaces'}:${puerto} · entorno ${config.get('NODE_ENV')}`,
+  );
 }
 
 void arrancar();

@@ -135,7 +135,7 @@ function Demo() {
     else delete document.documentElement.dataset.nexa
   }, [state.step, state.phase])
   return <ContextoSesion value={{ usuario, actor, comprobando: false, puede: () => true, salir: async () => {} } as never}>
-    <ContextoInstitucion value={{ datos: null, logo: '/kooaly-mark.png', logoOscuro: null, cargando: false, refrescando: false, bajandoLogo: false, bajandoLogoOscuro: false, recargar() {}, aplicar() {} }}>
+    <ContextoInstitucion value={{ datos: null, logo: null, logoOscuro: null, cargando: false, refrescando: false, bajandoLogo: false, bajandoLogoOscuro: false, recargar() {}, aplicar() {} }}>
       <Stage/>
       {state.step === 'live' && <Meeting key={state.cycle}/>}
       <Choreography/>

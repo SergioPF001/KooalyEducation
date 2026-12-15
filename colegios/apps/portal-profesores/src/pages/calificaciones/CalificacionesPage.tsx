@@ -34,10 +34,10 @@ import {
   useRotuloPeriodo,
   useSesion,
   useUrlAvatar,
-  TITULO_PAGINA,
 } from '@kooaly/api'
 import { useMatrizDeSeccion, usePeriodos } from '../../datos'
 import { escribirBorradores, leerBorradores, type Borrador } from '../../datos/borradorNotas'
+import './calificaciones.css'
 
 /* ────────────────────────────────────────────────────────────
    Calificaciones: una tabla por curso y sección. Las columnas
@@ -300,23 +300,20 @@ export default function CalificacionesPage() {
               cartel, centrado y sin tabla detrás. */}
           {cargandoCursos ? (
             <main className="flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
-              <div className="flex w-full flex-col gap-6 px-6 pb-10 pt-8 sm:px-7">
-                <div className="flex max-w-[768px] flex-col gap-2">
-                  <h1 className={TITULO_PAGINA}>Calificaciones</h1>
-                  <p className="text-base font-medium leading-6 text-on-surface-variant">
-                    Las notas de cada estudiante, por competencia y criterio. Elegí el curso y la
-                    sección para ver la tabla; los promedios se calculan solos a medida que
-                    registrás las notas.
-                  </p>
+              <div className="calificaciones-pagina">
+                <Encabezado />
+
+                {/* Los desplegables: sin cursos no tienen qué ofrecer. */}
+                <div className="calificaciones-barra">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Esqueleto className="h-8 w-[260px] rounded-[8px]" />
+                    <Esqueleto className="h-8 w-[170px] rounded-[8px]" />
+                  </div>
                 </div>
 
-                {/* Los dos desplegables: sin cursos no tienen qué ofrecer. */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Esqueleto className="h-9 w-[280px] rounded-[7px]" />
-                  <Esqueleto className="h-9 w-[180px] rounded-[7px]" />
+                <div className="calificaciones-cuerpo">
+                  <MatrizNotasEsqueleto />
                 </div>
-
-                <MatrizNotasEsqueleto />
               </div>
             </main>
           ) : (
@@ -448,23 +445,13 @@ export default function CalificacionesPage() {
               />
             </div>
           )}
-          <div className="flex w-full flex-col gap-6 px-6 pb-10 pt-8 sm:px-7">
-            {/* ── Encabezado ───────────────────────────────────────── */}
-            <div className="flex max-w-[768px] flex-col gap-2">
-              <h1 className={TITULO_PAGINA}>Calificaciones</h1>
-              <p className="text-base font-medium leading-6 text-on-surface-variant">
-                Las notas de cada estudiante, por competencia y criterio. Elegí el curso y la
-                sección para ver la tabla; los promedios se calculan solos a medida que registrás
-                las notas.
-              </p>
-            </div>
+          <div className="calificaciones-pagina">
+            {/* ── Encabezado, como el de «Tu Horario» ──────────────── */}
+            <Encabezado conTareas={hayTareas} />
 
-            {/* Solo si es tutor y el periodo cierra en siete días o menos. */}
-            <AvisoTutoria />
-
-            {/* ── Curso y sección, con Guardar en la esquina opuesta ──── */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
+            {/* ── Curso, sección y bimestre; la escala y Guardar a la derecha ── */}
+            <div className="calificaciones-barra">
+              <div className="flex flex-wrap items-center gap-2">
               <Selector
                 rotulo="Curso"
                 opciones={cursos}
@@ -522,6 +509,10 @@ export default function CalificacionesPage() {
               )}
               </div>
 
+              <div className="calificaciones-barra-derecha">
+              <span className="calificaciones-nota">
+                Escala de 0 a {NOTA_MAXIMA} · Aprobado desde {NOTA_APROBATORIA}
+              </span>
               {/* Solo asoma cuando hay algo sin enviar: nada que guardar, ningún botón. */}
               {totalPendientes > 0 && (
                 <div className="flex flex-col items-end gap-1.5">
@@ -529,7 +520,7 @@ export default function CalificacionesPage() {
                     type="button"
                     onClick={() => void guardar.ejecutar()}
                     disabled={guardar.enCurso}
-                    className="flex h-9 shrink-0 items-center justify-center rounded-[7px] bg-action px-5 text-sm font-semibold leading-5 text-on-action shadow-xs outline-none transition-colors hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-8 shrink-0 items-center justify-center rounded-[8px] bg-action px-4 text-[13px] font-semibold leading-5 text-on-action shadow-xs outline-none transition-colors hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {guardar.enCurso ? 'Guardando…' : 'Guardar'}
                   </button>
@@ -545,15 +536,19 @@ export default function CalificacionesPage() {
                   </p>
                 </div>
               )}
+              </div>
             </div>
 
+            {/* Solo si es tutor y el periodo cierra en siete días o menos. */}
+            <AvisoTutoria />
+
             {/* ── Tabla ────────────────────────────────────────────── */}
+            <div className="calificaciones-cuerpo">
             {(cargando && nomina.length === 0) || releyendo ? (
               <MatrizNotasEsqueleto competencias={Math.max(competencias.length, 1)} />
             ) : (
-            /* Sin contorno y con las esquinas del horario: la tarjeta se despega
-               del lienzo por su fondo, como el calendario. */
-            <div className="overflow-hidden rounded-[7px] bg-white dark:bg-surface">
+            /* Blanca, con filete gris y las esquinas del horario. */
+            <div className="calificaciones-tabla">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max border-separate border-spacing-0">
                   <thead>
@@ -562,7 +557,7 @@ export default function CalificacionesPage() {
                       <th
                         scope="col"
                         rowSpan={filasCabecera}
-                        className="sticky left-0 z-20 h-[42px] min-w-[260px] border-b border-r border-outline-variant bg-surface-container-low px-4 text-left align-middle text-[11px] font-semibold text-on-surface-variant"
+                        className="sticky left-0 z-20 h-[42px] min-w-[260px] border-b border-r border-outline-variant bg-[var(--cal-suave)] px-4 text-left align-middle text-[11px] font-semibold text-on-surface-variant"
                       >
                         Estudiante
                       </th>
@@ -576,7 +571,7 @@ export default function CalificacionesPage() {
                           /* Sus criterios más el promedio; sin criterios, la
                              columna de aviso ocupa el lugar de éstos. */
                           colSpan={(k.criterios.length || 1) + 1}
-                          className={`group/col h-9 border-b border-outline-variant bg-surface-container-low px-3 text-center text-[11px] font-semibold text-on-surface ${
+                          className={`group/col h-9 border-b border-outline-variant bg-[var(--cal-suave)] px-3 text-center text-[11px] font-semibold text-on-surface ${
                             idx > 0 ? 'border-l' : ''
                           }`}
                         >
@@ -623,8 +618,8 @@ export default function CalificacionesPage() {
                         <th
                           scope="colgroup"
                           colSpan={tareas.actividades.length + 1}
-                          className={`h-9 border-b border-l border-outline-variant bg-surface-container-low px-3 text-center text-[11px] font-semibold ${
-                            incluidas ? 'text-on-surface' : 'text-on-surface-variant'
+                          className={`h-9 border-b border-l border-outline-variant px-3 text-center text-[11px] font-semibold ${
+                            incluidas ? 'bg-[var(--cal-lila)] text-on-surface' : 'bg-[var(--cal-suave)] text-on-surface-variant'
                           }`}
                         >
                           <span className="flex min-w-0 items-center justify-center gap-2.5">
@@ -642,7 +637,7 @@ export default function CalificacionesPage() {
                       <th
                         scope="col"
                         rowSpan={filasCabecera}
-                        className="h-[42px] min-w-[104px] border-b border-l border-outline-variant bg-surface-container-low px-4 text-center align-middle text-[11px] font-semibold text-on-surface-variant"
+                        className="h-[42px] min-w-[104px] border-b border-l border-outline-variant bg-[var(--cal-suave)] px-4 text-center align-middle text-[11px] font-semibold text-on-surface-variant"
                       >
                         Promedio
                       </th>
@@ -657,7 +652,7 @@ export default function CalificacionesPage() {
                               <th
                                 key={c.id}
                                 scope="col"
-                                className={`group/sub h-9 min-w-[96px] whitespace-nowrap border-b border-outline-variant bg-surface-container-low px-2 text-center text-[11px] font-medium text-on-surface-variant ${
+                                className={`group/sub h-9 min-w-[96px] whitespace-nowrap border-b border-outline-variant bg-[var(--cal-suave)] px-2 text-center text-[11px] font-medium text-on-surface-variant ${
                                   i === 0 && idx > 0 ? 'border-l' : ''
                                 }`}
                               >
@@ -693,7 +688,7 @@ export default function CalificacionesPage() {
                             {k.criterios.length === 0 && (
                               <th
                                 scope="col"
-                                className={`h-9 whitespace-nowrap border-b border-outline-variant bg-surface-container-low px-3 text-center text-[11px] font-normal italic text-on-surface-variant ${
+                                className={`h-9 whitespace-nowrap border-b border-outline-variant bg-[var(--cal-suave)] px-3 text-center text-[11px] font-normal italic text-on-surface-variant ${
                                   idx > 0 ? 'border-l' : ''
                                 }`}
                               >
@@ -703,7 +698,7 @@ export default function CalificacionesPage() {
 
                             <th
                               scope="col"
-                              className="h-9 min-w-[64px] whitespace-nowrap border-b border-l border-outline-variant/60 bg-brand-a5 px-3 text-center text-[11px] font-semibold text-primary"
+                              className="h-9 min-w-[64px] whitespace-nowrap border-b border-l border-outline-variant/60 bg-[var(--cal-celeste)] px-3 text-center text-[11px] font-semibold text-primary"
                             >
                               Prom.
                             </th>
@@ -717,7 +712,7 @@ export default function CalificacionesPage() {
                                 key={t.id}
                                 scope="col"
                                 title={t.label}
-                                className={`h-9 min-w-[96px] max-w-[160px] border-b border-outline-variant bg-surface-container-low px-2 text-center text-[11px] font-medium text-on-surface-variant ${
+                                className={`h-9 min-w-[96px] max-w-[160px] border-b border-outline-variant bg-[var(--cal-suave)] px-2 text-center text-[11px] font-medium text-on-surface-variant ${
                                   i === 0 ? 'border-l' : ''
                                 }`}
                               >
@@ -727,7 +722,7 @@ export default function CalificacionesPage() {
                             <th
                               scope="col"
                               className={`h-9 min-w-[64px] whitespace-nowrap border-b border-l border-outline-variant/60 px-3 text-center text-[11px] font-semibold ${
-                                incluidas ? 'bg-brand-a5 text-primary' : 'bg-surface-container-low text-on-surface-variant'
+                                incluidas ? 'bg-[var(--cal-celeste)] text-primary' : 'bg-[var(--cal-suave)] text-on-surface-variant'
                               }`}
                             >
                               <span className={atenuado}>Prom.</span>
@@ -820,7 +815,7 @@ export default function CalificacionesPage() {
                                 )}
 
                                 <td
-                                  className={`border-b border-l border-outline-variant/60 bg-brand-a5 px-3 text-center text-xs font-semibold tabular-nums ${tono(prom)}`}
+                                  className={`border-b border-l border-outline-variant/60 bg-[var(--cal-celeste)] px-3 text-center text-xs font-semibold tabular-nums ${tono(prom)}`}
                                 >
                                   {etiquetaNota(prom)}
                                 </td>
@@ -844,7 +839,7 @@ export default function CalificacionesPage() {
                               <td
                                 className={`border-b border-l border-outline-variant/60 px-3 text-center text-xs font-semibold tabular-nums ${
                                   incluidas
-                                    ? `bg-brand-a5 ${tono(promedioCompetencia(notasTareas, bloqueTareas))}`
+                                    ? `bg-[var(--cal-celeste)] ${tono(promedioCompetencia(notasTareas, bloqueTareas))}`
                                     : 'text-on-surface-variant'
                                 }`}
                               >
@@ -904,12 +899,10 @@ export default function CalificacionesPage() {
                     <span className="font-medium text-error">{mensajeAmable(tareasEnPromedio.error)}</span>
                   )}
                 </div>
-                <span>
-                  Escala de 0 a {NOTA_MAXIMA} · Aprobado desde {NOTA_APROBATORIA}
-                </span>
               </div>
             </div>
             )}
+            </div>
           </div>
         </main>
       </div>
@@ -930,6 +923,27 @@ export default function CalificacionesPage() {
           onConfirmar={confirmarBaja}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * Título, texto gris y leyenda, como el encabezado de «Tu Horario». La
+ * leyenda dice qué significan los tonos de la tabla.
+ */
+function Encabezado({ conTareas = false }: { conTareas?: boolean }) {
+  return (
+    <div className="calificaciones-encabezado">
+      <h1>Calificaciones</h1>
+      <p>
+        Las notas de cada estudiante, por competencia y criterio. Elegí el curso y la sección para
+        ver la tabla; los promedios se calculan solos a medida que registrás las notas.
+      </p>
+      <div className="calificaciones-leyenda" aria-label="Qué significan los colores de la tabla">
+        <span><i className="calificaciones-punto-promedio" aria-hidden />Promedio de competencia</span>
+        <span><i className="calificaciones-punto-bajo" aria-hidden />Debajo de {NOTA_APROBATORIA}</span>
+        {conTareas && <span><i className="calificaciones-punto-tareas" aria-hidden />Tareas calificadas</span>}
+      </div>
     </div>
   )
 }
@@ -1359,13 +1373,13 @@ function Selector<T extends { id: string }>({
         onClick={() => setAbierto(v => !v)}
         aria-haspopup="listbox"
         aria-expanded={abierto}
-        className={`flex h-9 items-center justify-between gap-3 rounded-[7px] border border-outline-variant bg-surface px-4 py-2 shadow-xs outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary ${ancho}`}
+        className={`flex h-8 items-center justify-between gap-3 rounded-[8px] border border-[var(--cal-borde)] bg-surface px-3 outline-none transition-colors hover:bg-[var(--cal-suave)] focus-visible:ring-2 focus-visible:ring-primary ${ancho}`}
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 text-sm font-normal leading-5 text-on-surface-variant">
+          <span className="shrink-0 text-[12px] font-normal leading-5 text-on-surface-variant">
             {rotulo}:
           </span>
-          <span className="truncate text-sm font-medium leading-5 text-on-surface">
+          <span className="truncate text-[12px] font-medium leading-5 text-on-surface">
             {etiqueta(valor)}
           </span>
         </span>

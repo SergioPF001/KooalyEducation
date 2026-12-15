@@ -1,8 +1,7 @@
 import { Esqueleto, ZonaEsqueleto } from '@kooaly/api'
 
 /**
- * Esqueletos de la pantalla de inicio: la grilla de cursos y el panel de
- * actividades de la semana.
+ * Esqueletos de la pantalla de inicio: la grilla de cursos.
  *
  * Copian la caja del componente real —el mismo radio, el mismo `p-4`, los
  * mismos separadores— para que al llegar los datos no se mueva nada. Lo único
@@ -59,43 +58,6 @@ export function GrillaCursosEsqueleto({ tarjetas = 6 }: { tarjetas?: number }) {
           <TarjetaCursoEsqueleto key={i} />
         ))}
       </div>
-    </ZonaEsqueleto>
-  )
-}
-
-/* ── Actividades de la semana ────────────────────────────────
-   Gemela de `TarjetaActividad` en components/dashboard/ActividadesSemanales. */
-function FilaActividadEsqueleto() {
-  return (
-    <div className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface p-3">
-      {/* El cuadro del día */}
-      <Esqueleto className="h-11 w-11 rounded-lg" />
-
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex items-start justify-between gap-2">
-          <Esqueleto className="h-3.5 w-[60%]" />
-          <Esqueleto className="h-4 w-16 rounded-md" />
-        </span>
-        <Esqueleto className="h-2.5 w-[45%]" />
-        <Esqueleto className="h-2.5 w-[35%]" />
-      </span>
-    </div>
-  )
-}
-
-/**
- * Las filas del panel de actividades.
- *
- * Solo las filas: la cabecera del panel —el icono, «Actividades semanales» y
- * «Ver más»— es texto fijo que no espera a nadie, así que se pinta enseguida
- * y no se tapa con un bloque gris.
- */
-export function FilasActividadesEsqueleto({ filas = 4 }: { filas?: number }) {
-  return (
-    <ZonaEsqueleto que="tus actividades" className="flex flex-col gap-2.5">
-      {Array.from({ length: filas }, (_, i) => (
-        <FilaActividadEsqueleto key={i} />
-      ))}
     </ZonaEsqueleto>
   )
 }

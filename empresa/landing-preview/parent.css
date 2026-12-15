@@ -1,0 +1,3 @@
+@import '../../colegios/apps/portal-padres/src/index.css';
+@source '../../colegios/apps/portal-padres/src';
+@source './parent.tsx';

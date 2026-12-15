@@ -88,6 +88,8 @@ El botón **Ingresar** de la landing lleva al panel (`empresa/web`). Ahí entran
 - **Clientes** (dueños o directivos de instituciones): se registran solos.
 - **Equipo de Kooaly**: asesores y administradores, creados por un administrador.
 
+Se ingresa con correo y contraseña o con **Continuar con Google**. Ese botón aparece solo si `empresa/api/.env` tiene `GOOGLE_CLIENT_ID`: un «ID de cliente de OAuth» de tipo *Aplicación web* creado en Google Cloud Console, con la URL del panel en «Orígenes autorizados de JavaScript». La API verifica el token de Google y vincula la cuenta por su correo verificado o, si no existe, crea la del cliente.
+
 ### Del registro a los portales en línea
 
 1. **Registro.** El cliente crea su cuenta con correo y contraseña.
@@ -100,12 +102,17 @@ El botón **Ingresar** de la landing lleva al panel (`empresa/web`). Ahí entran
 5. **Implementación (1 a 3 días hábiles).** Con el pago confirmado, la suscripción pasa a *en implementación*. El equipo marca los pasos (servidor, DNS, despliegue, datos iniciales y pruebas; el cliente los ve avanzar), carga las direcciones de los cuatro portales y pulsa **Entregar portales**. Desde ese día corre el primer periodo y el cliente recibe las direcciones por correo.
 6. **Renovaciones y recordatorios.** Cada hora, la API genera el cobro de renovación unos días antes del fin del periodo, envía los recordatorios programados (por omisión 7, 3 y 1 días antes, el mismo día, y 1, 3 y 7 días después) y marca como *vencida* la suscripción con un pago atrasado. Un administrador ajusta el calendario en **Recordatorios**; desde cada suscripción se puede mandar un recordatorio manual, suspender, reactivar o cancelar.
 7. **Soporte.** El cliente abre tickets; el equipo responde, asigna, prioriza y cierra. Cada respuesta del equipo le llega al cliente por correo.
+8. **Facturación.** Cada pago genera un comprobante numerado (`K001-000123`) que el cliente y el equipo descargan en PDF, con los datos de facturación (razón social, RUC, dirección) que el cliente edita en su suscripción. El emisor se configura con `EMPRESA_RAZON_SOCIAL`, `EMPRESA_RUC`, `EMPRESA_DIRECCION` y `EMPRESA_CORREO`. El PDF acredita el pago; el comprobante electrónico ante SUNAT se emite aparte.
+9. **Tarjetas guardadas.** El cliente agrega, elige la predeterminada y elimina tarjetas en **Facturación**, y paga con una guardada en un paso. Solo se guarda el token de Izipay (marca, últimos 4 y vencimiento para reconocerla); el número nunca pasa por Kooaly.
+10. **Cancelación.** El cliente puede cancelar: si ya pagó el periodo, el servicio sigue hasta su fin y no se renueva (puede reanudarla antes); si no, se cancela al instante. El equipo recibe el aviso para dar de baja los portales.
+11. **Notificaciones.** La campana de la barra superior avisa al cliente (aprobación, pagos, portales listos, respuestas de soporte, recordatorios) y al equipo (solicitudes, pagos, tickets y cancelaciones).
 
 ### Pagos con Izipay
 
 La empresa cobra con **su propia** cuenta de Izipay (formulario incrustado V4, `api.micuentaweb.pe`), distinta de las cuentas con las que cada colegio cobra sus pensiones.
 
 - En desarrollo, `PAGOS_MODO=simulado`: el cliente ve un botón que confirma el pago sin cobrar. La API no arranca con ese modo en producción.
+- Producción sin credenciales todavía, `PAGOS_MODO=inactivo`: nadie puede pagar en línea; el cliente ve cómo pagar por transferencia y el equipo registra el pago.
 - En producción, `PAGOS_MODO=izipay` con las cuatro credenciales de la tienda (`IZIPAY_*`). En el Back Office de Izipay hay que configurar como URL de notificación `https://<api-de-la-empresa>/api/v1/pagos/izipay/ipn` (el resumen del panel muestra la URL calculada).
 
 ### Correos
@@ -114,18 +121,14 @@ Se envían con Resend (`RESEND_API_KEY`). Sin clave no sale nada: cada correo qu
 
 ## Despliegue
 
-**Empresa** (una vez):
-
-- `npm run build:empresa:api` y correr `empresa/api/dist/main.js` con su `.env` de producción (`NODE_ENV=production`). Aplica sus migraciones al arrancar.
-- `npm run build:empresa:web` y `npm run build:landing`: sitios estáticos (`empresa/web/dist`, `empresa/landing/dist`).
-- El proxy inverso sirve el panel y envía `/api` a la API **en el mismo dominio** (por ejemplo, `app.kooalyedu.com`), para que la cookie de sesión sea de primera parte. Compilar la landing con `VITE_EMPRESA_URL=https://app.kooalyedu.com`.
+**Empresa** (una vez): landing en `https://kooalyedu.com/`, panel en `/panel/` y API en `/api/v1/`, con Docker y nginx. La guía completa está en [`empresa/despliegue/`](empresa/despliegue/README.md).
 
 **Cada colegio** (lo que el panel registra como pasos de implementación):
 
-1. Preparar el VPS (Node, PostgreSQL, Redis, proxy inverso con HTTPS) y copiar **solo** `colegios/` más el `package.json` y el `package-lock.json` de la raíz.
+1. Preparar el VPS siguiendo [`colegios/despliegue/`](colegios/despliegue/README.md) (firewall, nginx con HTTPS, servicio) y copiar **solo** `colegios/` más el `package.json` y el `package-lock.json` de la raíz.
 2. Apuntar los subdominios del colegio (por ejemplo `alumnos.`, `profesores.`, `padres.` y `admin.` de su dominio) y emitir los certificados.
 3. Configurar `colegios/backend/.env` y los `.env` de cada portal con esas direcciones, instalar, compilar, migrar y levantar el backend como servicio.
 4. Crear la institución y las cuentas iniciales; si el colegio tiene RUC, cargar sus credenciales de Izipay en **Configuración → Cobros en línea** del portal de administración (ver `colegios/backend/IZIPAY.md`).
-5. Probar el acceso a los cuatro portales y entregarlos desde el panel de la empresa.
+5. Correr desde tu PC `node colegios/despliegue/verificar-exposicion.mjs <dominio>`, probar el acceso a los cuatro portales y entregarlos desde el panel de la empresa.
 
 Las notas de seguridad del producto están en [`colegios/SEGURIDAD.md`](colegios/SEGURIDAD.md).

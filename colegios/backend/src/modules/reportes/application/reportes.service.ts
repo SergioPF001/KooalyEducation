@@ -5,6 +5,7 @@ import {
   BASE_DE_DATOS,
   type BaseDeDatos,
 } from '../../../shared/database/base-de-datos';
+import { UnidadDeTrabajo } from '../../../shared/database/unidad-de-trabajo';
 import {
   EVENTOS,
   ManejaEventos,
@@ -85,7 +86,9 @@ export class ReportesService {
                 JOIN matriculas m ON m.id = d.matricula_id
                 JOIN anios_lectivos an ON an.id = m.anio_lectivo_id
                WHERE an.institucion_id = $1) AS por_cobrar,
-             (SELECT COALESCE(SUM(c.monto_neto), 0) FROM cargos c
+             (SELECT COALESCE(SUM(c.monto_neto - COALESCE((
+                       SELECT SUM(pa.monto) FROM pago_aplicaciones pa
+                        WHERE pa.cargo_id = c.id AND pa.eliminado_en IS NULL), 0)), 0) FROM cargos c
                 JOIN matriculas m ON m.id = c.matricula_id
                 JOIN anios_lectivos an ON an.id = m.anio_lectivo_id
                WHERE an.institucion_id = $1 AND c.estado = 'vencido' AND c.eliminado_en IS NULL) AS vencido,
@@ -157,8 +160,12 @@ export class ReportesService {
        )
        SELECT to_char(m.mes, 'YYYY-MM') AS mes,
               COALESCE(r.recaudado, 0)::float AS recaudado,
+              /* Lo que falta cobrar, no el importe del cargo: de uno pagado en
+                 parte solo queda su saldo. */
               COALESCE((
-                SELECT SUM(c.monto_neto) FROM cargos c
+                SELECT SUM(c.monto_neto - COALESCE((
+                         SELECT SUM(pa.monto) FROM pago_aplicaciones pa
+                          WHERE pa.cargo_id = c.id AND pa.eliminado_en IS NULL), 0)) FROM cargos c
                  JOIN matriculas mat ON mat.id = c.matricula_id
                  JOIN anios_lectivos an ON an.id = mat.anio_lectivo_id
                  WHERE date_trunc('month', c.vence_en)::date = m.mes
@@ -166,7 +173,9 @@ export class ReportesService {
                    AND c.estado IN ('pendiente', 'parcial')
                    AND c.eliminado_en IS NULL), 0)::float AS pendiente,
               COALESCE((
-                SELECT SUM(c.monto_neto) FROM cargos c
+                SELECT SUM(c.monto_neto - COALESCE((
+                         SELECT SUM(pa.monto) FROM pago_aplicaciones pa
+                          WHERE pa.cargo_id = c.id AND pa.eliminado_en IS NULL), 0)) FROM cargos c
                  JOIN matriculas mat ON mat.id = c.matricula_id
                  JOIN anios_lectivos an ON an.id = mat.anio_lectivo_id
                  WHERE date_trunc('month', c.vence_en)::date = m.mes
@@ -226,11 +235,15 @@ export class RefrescoTableroManejador implements ManejadorEvento {
   constructor(
     private readonly reportes: ReportesService,
     private readonly cache: CacheService,
+    private readonly uow: UnidadDeTrabajo,
   ) {}
 
   async manejar(evento: EventoDominio): Promise<void> {
     try {
-      await this.reportes.refrescarVistas();
+      /* Corre dentro de la transacción del despachador: con su propio punto
+         de guardado, un fallo del refresco no la deja abortada y el evento se
+         publica igual. Atrapar el error no bastaba para eso. */
+      await this.uow.aislarFallo(() => this.reportes.refrescarVistas());
       await this.cache.invalidar('cifras.movidas', { tablero: ID_UNICO });
     } catch (error) {
       /* Un tablero desactualizado no debe atascar la cola ni impedir que los

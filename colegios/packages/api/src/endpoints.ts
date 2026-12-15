@@ -1027,6 +1027,9 @@ export const api = {
     pedir<PagoRecibido[]>(`/tesoreria/historial/${matriculaId}`, { senal }),
 
   /** El recibo se genera en el servidor y requiere la misma sesión autorizada. */
+  /** Anula un cobro: sus cargos vuelven a quedar abiertos y la boleta, anulada. */
+  anularPago: (pagoId: string) =>
+    pedir<{ anulado: true }>(`/tesoreria/pagos/${pagoId}/anular`, { metodo: 'POST' }),
   descargarComprobante: (comprobanteId: string) =>
     pedir<Blob>(`/tesoreria/comprobantes/${comprobanteId}/descargar`, {
       comoBlob: true,

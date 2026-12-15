@@ -1,43 +1,63 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, CreditCard, FlaskConical, LoaderCircle, ShieldCheck } from 'lucide-react'
-import KRGlue from '@lyracom/embedded-form-glue'
+import { Check, CircleCheck, CreditCard, FlaskConical, LoaderCircle, MessageCircle, Plus } from 'lucide-react'
 import { api, mensajeAmable } from '../lib/api'
 import { soles } from '../lib/formato'
-import { Aviso, Boton, Dialogo } from './ui'
+import type { MetodoPago } from '../lib/tipos'
+import { Aviso, Boton, Dialogo, unir } from './ui'
+import FormularioIzipay, { type RespuestaFormulario } from './FormularioIzipay'
 
 type Orden =
-  | { modo: 'simulado'; cobroId: string; monto: number; concepto: string }
+  | { modo: 'simulado' | 'inactivo'; cobroId: string; monto: number; concepto: string }
   | { modo: 'izipay'; cobroId: string; monto: number; concepto: string; ordenId: string; formToken: string; clavePublica: string; endpoint: string }
 
-type Etapa = 'preparando' | 'formulario' | 'verificando' | 'pagado' | 'rechazado' | 'pendiente' | 'error'
+type Etapa = 'preparando' | 'elegir' | 'formulario' | 'verificando' | 'pagado' | 'rechazado' | 'pendiente' | 'error'
 
-const TEMA_CSS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic-reset.css'
-const TEMA_JS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.js'
+/** Producción sin la pasarela conectada todavía: se explica cómo pagar, no se enseña un formulario que no cobra. */
+export function PagoEnLineaPronto({ asunto }: { asunto: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Aviso tono="info" titulo="El pago con tarjeta estará disponible muy pronto">
+        Mientras terminamos de habilitarlo, puedes pagar por transferencia. Escríbenos y te enviamos los datos; cuando confirmemos el pago, tu comprobante aparecerá en Facturación.
+      </Aviso>
+      <a
+        href={`https://wa.me/51955248473?text=${encodeURIComponent(asunto)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-on-surface px-4 text-sm font-semibold text-surface"
+      >
+        <MessageCircle size={16} /> Pedir los datos por WhatsApp
+      </a>
+    </div>
+  )
+}
 
-function cargarTema() {
-  if (!document.querySelector(`link[href="${TEMA_CSS}"]`)) {
-    const l = document.createElement('link')
-    l.rel = 'stylesheet'
-    l.href = TEMA_CSS
-    document.head.appendChild(l)
-  }
-  if (!document.querySelector(`script[src="${TEMA_JS}"]`)) {
-    const s = document.createElement('script')
-    s.src = TEMA_JS
-    document.head.appendChild(s)
-  }
+/** Una tarjeta guardada en una línea: marca, últimos 4 y vencimiento. */
+export function TextoTarjeta({ m }: { m: MetodoPago }) {
+  return (
+    <span className="min-w-0">
+      <span className="block text-sm font-semibold">
+        {m.marca} •••• {m.ultimos4}
+      </span>
+      <span className="block text-xs text-on-surface-variant">
+        {m.vence_mes && m.vence_anio ? `Vence ${String(m.vence_mes).padStart(2, '0')}/${String(m.vence_anio).slice(-2)}` : 'Tarjeta guardada'}
+        {m.predeterminado && ' · Predeterminada'}
+      </span>
+    </span>
+  )
 }
 
 /**
- * Pago de un cobro de la suscripción. Con Izipay pinta el formulario
- * incrustado; en desarrollo (`PAGOS_MODO=simulado`) muestra un botón que
- * confirma el pago sin cobrar nada.
+ * Pago de un cobro de la suscripción: con una tarjeta guardada (un toque) o
+ * con una nueva en el formulario de Izipay, que ofrece guardarla. En
+ * desarrollo (`PAGOS_MODO=simulado`) un botón confirma sin cobrar.
  */
-export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { cobroId: string; abierto: boolean; onCerrar: () => void; onPagado: () => void }) {
+export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerrar, onPagado }: { cobroId: string; monto: number; concepto: string; abierto: boolean; onCerrar: () => void; onPagado: () => void }) {
+  const [tarjetas, setTarjetas] = useState<MetodoPago[]>([])
+  const [elegida, setElegida] = useState<string | 'nueva'>('nueva')
   const [orden, setOrden] = useState<Orden | null>(null)
   const [etapa, setEtapa] = useState<Etapa>('preparando')
   const [fallo, setFallo] = useState<string | null>(null)
-  const [simulando, setSimulando] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
   const avisado = useRef(false)
 
   const terminar = (estado: string) => {
@@ -53,59 +73,16 @@ export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { 
   useEffect(() => {
     if (!abierto) return
     avisado.current = false
-    setEtapa('preparando')
     setFallo(null)
-    api<Orden>(`/pagos/cobros/${cobroId}/orden`, 'POST')
-      .then((o) => {
-        setOrden(o)
-        setEtapa('formulario')
+    setEtapa('preparando')
+    api<MetodoPago[]>('/metodos-pago')
+      .then((lista) => {
+        setTarjetas(lista)
+        setElegida(lista.find((m) => m.predeterminado)?.id ?? lista[0]?.id ?? 'nueva')
+        setEtapa('elegir')
       })
-      .catch((e: unknown) => {
-        setFallo(mensajeAmable(e))
-        setEtapa('error')
-      })
+      .catch(() => setEtapa('elegir'))
   }, [abierto, cobroId])
-
-  // Formulario incrustado de Izipay: se monta con la orden y se desmonta al cerrar.
-  useEffect(() => {
-    if (etapa !== 'formulario' || orden?.modo !== 'izipay') return
-    let vigente = true
-    let kr: Awaited<ReturnType<typeof KRGlue.loadLibrary>>['KR'] | null = null
-    void (async () => {
-      try {
-        cargarTema()
-        const { KR } = await KRGlue.loadLibrary(orden.endpoint, orden.clavePublica)
-        if (!vigente) return
-        kr = KR
-        await KR.setFormConfig({ formToken: orden.formToken, 'kr-language': 'es-ES' })
-        await KR.onError((error) => setFallo(error.errorMessage))
-        await KR.onSubmit((respuesta) => {
-          setEtapa('verificando')
-          void api<{ estado: string }>('/pagos/izipay/retorno', 'POST', {
-            'kr-answer': respuesta.rawClientAnswer,
-            'kr-hash': respuesta.hash,
-            'kr-hash-algorithm': respuesta.hashAlgorithm,
-          })
-            .then((r) => terminar(r.estado))
-            .catch((e: unknown) => {
-              setFallo(`No pudimos verificar el resultado: ${mensajeAmable(e)}`)
-              setEtapa('pendiente')
-            })
-          // Izipay exige `false` sincrónico para no redirigir.
-          return false
-        })
-        const { result } = await KR.attachForm('#formulario-izipay')
-        await KR.showForm(result.formId)
-      } catch (e) {
-        if (vigente) setFallo(mensajeAmable(e))
-      }
-    })()
-    return () => {
-      vigente = false
-      void kr?.removeForms()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [etapa === 'formulario', orden])
 
   // Si el resultado quedó en el aire, la IPN de Izipay todavía puede confirmarlo.
   useEffect(() => {
@@ -119,24 +96,55 @@ export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etapa, orden])
 
-  async function simular() {
-    setSimulando(true)
+  async function continuar() {
+    setOcupado(true)
+    setFallo(null)
     try {
-      const r = await api<{ estado: string }>(`/pagos/cobros/${cobroId}/simular`, 'POST')
-      terminar(r.estado)
+      if (elegida !== 'nueva') {
+        const r = await api<Orden | { estado: string }>(`/pagos/cobros/${cobroId}/con-tarjeta`, 'POST', { metodoPagoId: elegida })
+        if ('estado' in r) terminar(r.estado)
+        else {
+          setOrden(r)
+          setEtapa('formulario')
+        }
+      } else {
+        setOrden(await api<Orden>(`/pagos/cobros/${cobroId}/orden`, 'POST'))
+        setEtapa('formulario')
+      }
     } catch (e) {
       setFallo(mensajeAmable(e))
     } finally {
-      setSimulando(false)
+      setOcupado(false)
     }
+  }
+
+  async function simular() {
+    setOcupado(true)
+    try {
+      terminar((await api<{ estado: string }>(`/pagos/cobros/${cobroId}/simular`, 'POST')).estado)
+    } catch (e) {
+      setFallo(mensajeAmable(e))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  function retorno(respuesta: RespuestaFormulario) {
+    setEtapa('verificando')
+    api<{ estado: string }>('/pagos/izipay/retorno', 'POST', respuesta)
+      .then((r) => terminar(r.estado))
+      .catch((e: unknown) => {
+        setFallo(`No pudimos verificar el resultado: ${mensajeAmable(e)}`)
+        setEtapa('pendiente')
+      })
   }
 
   return (
     <Dialogo abierto={abierto} titulo="Pagar suscripción" onCerrar={onCerrar} ancho="max-w-md">
-      {orden && etapa !== 'pagado' && (
-        <div className="mb-5 rounded-2xl bg-surface-container-low p-4 ring-1 ring-outline-variant">
-          <p className="text-sm text-on-surface-variant">{orden.concepto}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight">{soles(orden.monto)}</p>
+      {etapa !== 'pagado' && (
+        <div className="mb-5 rounded-[9px] bg-surface-container-low p-4 ring-1 ring-outline-variant">
+          <p className="text-sm text-on-surface-variant">{concepto}</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight">{soles(monto)}</p>
         </div>
       )}
       {fallo && etapa !== 'pagado' && (
@@ -151,26 +159,50 @@ export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { 
         </p>
       )}
 
+      {etapa === 'elegir' && (
+        <div className="flex flex-col gap-4">
+          {tarjetas.length > 0 && (
+            <div role="radiogroup" aria-label="Medio de pago" className="flex flex-col gap-2">
+              {[...tarjetas.map((m) => ({ id: m.id, m })), { id: 'nueva', m: null }].map(({ id, m }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={elegida === id}
+                  onClick={() => setElegida(id)}
+                  className={unir(
+                    'flex items-center gap-3 rounded-[8px] border px-4 py-3 text-left transition-colors',
+                    elegida === id ? 'border-on-surface ring-1 ring-on-surface' : 'border-outline-variant hover:border-border-hover',
+                  )}
+                >
+                  {m ? <CreditCard size={18} strokeWidth={2} className="shrink-0 text-on-surface-variant" /> : <Plus size={18} strokeWidth={2} className="shrink-0 text-on-surface-variant" />}
+                  <span className="min-w-0 flex-1">{m ? <TextoTarjeta m={m} /> : <span className="text-sm font-semibold">Usar otra tarjeta</span>}</span>
+                  {elegida === id && <Check size={16} strokeWidth={3} className="shrink-0" />}
+                </button>
+              ))}
+            </div>
+          )}
+          <Boton onClick={() => void continuar()} cargando={ocupado} className="h-11">
+            {elegida === 'nueva' ? 'Continuar' : `Pagar ${soles(monto)}`}
+          </Boton>
+        </div>
+      )}
+
+      {etapa === 'formulario' && orden?.modo === 'inactivo' && <PagoEnLineaPronto asunto={`Hola, quiero pagar por transferencia mi suscripción de Kooaly: ${concepto} (${soles(monto)}).`} />}
+
       {etapa === 'formulario' && orden?.modo === 'simulado' && (
         <div className="flex flex-col gap-4">
           <Aviso tono="aviso" titulo="Modo de prueba">
             Esta instalación no tiene Izipay configurado (<code>PAGOS_MODO=simulado</code>). Confirmar registra el pago sin cobrar nada.
           </Aviso>
-          <Boton onClick={() => void simular()} cargando={simulando} icono={<FlaskConical size={16} />} className="h-11">
+          <Boton onClick={() => void simular()} cargando={ocupado} icono={<FlaskConical size={16} />} className="h-11">
             Confirmar pago de prueba
           </Boton>
         </div>
       )}
 
       {etapa === 'formulario' && orden?.modo === 'izipay' && (
-        <div>
-          <div id="formulario-izipay">
-            <div className="kr-embedded" />
-          </div>
-          <p className="mt-4 flex items-center gap-2 text-xs text-on-surface-variant">
-            <ShieldCheck size={16} strokeWidth={2} /> Pago seguro procesado por Izipay. Kooaly no ve ni guarda los datos de tu tarjeta.
-          </p>
-        </div>
+        <FormularioIzipay endpoint={orden.endpoint} clavePublica={orden.clavePublica} formToken={orden.formToken} alEnviar={retorno} alFallar={setFallo} />
       )}
 
       {etapa === 'verificando' && (
@@ -183,7 +215,7 @@ export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { 
         <div className="flex flex-col items-center py-4 text-center">
           <CircleCheck size={44} strokeWidth={1.75} className="text-success" />
           <p className="mt-3 text-lg font-semibold">¡Pago recibido!</p>
-          <p className="mt-1 text-sm text-on-surface-variant">Te enviamos la confirmación por correo.</p>
+          <p className="mt-1 text-sm text-on-surface-variant">Te enviamos la confirmación por correo y el comprobante ya está en Facturación.</p>
           <Boton onClick={onCerrar} className="mt-6 w-full">Listo</Boton>
         </div>
       )}
@@ -191,7 +223,7 @@ export default function PagoDialogo({ cobroId, abierto, onCerrar, onPagado }: { 
       {etapa === 'rechazado' && (
         <div className="flex flex-col gap-4">
           <Aviso tono="error" titulo="El pago no se completó">El banco rechazó la operación. No se hizo ningún cargo; puedes intentarlo con otra tarjeta.</Aviso>
-          <Boton variante="secundario" icono={<CreditCard size={16} />} onClick={() => { setEtapa('preparando'); setOrden(null); void api<Orden>(`/pagos/cobros/${cobroId}/orden`, 'POST').then((o) => { setOrden(o); setEtapa('formulario') }).catch((e: unknown) => { setFallo(mensajeAmable(e)); setEtapa('error') }) }}>
+          <Boton variante="secundario" icono={<CreditCard size={16} />} onClick={() => { setOrden(null); setEtapa('elegir') }}>
             Intentar de nuevo
           </Boton>
         </div>

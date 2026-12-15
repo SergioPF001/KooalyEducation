@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, ShieldPlus, Trash2 } from 'lucide-react'
 import AppShell from '../../components/layout/AppShell'
 import PillRoles from '../../components/cuentas/PillRoles'
@@ -38,11 +38,19 @@ export default function CuentasPage() {
   const buscador = useRef<HTMLInputElement>(null)
   const tabla = useRef<HTMLDivElement>(null)
 
-  const [rol, setRol] = useState<RolCuenta>('alumnos')
+  /* `?vista=docentes` abre directamente ese rol: es a donde llevan el menú
+     móvil y las direcciones viejas /alumnos, /profesores y /padres. */
+  const [parametros] = useSearchParams()
+  const pedida = parametros.get('vista')
+  const rolInicial: RolCuenta =
+    pedida === 'docentes' || pedida === 'padres' ? pedida : 'alumnos'
+  const [rol, setRol] = useState<RolCuenta>(rolInicial)
   /* La pestaña «Administración» es solo de la cuenta de dirección: para
      cualquier otra ni se dibuja ni se piden sus datos. */
   const { superAdmin } = useAccesoPanel()
-  const [vistaElegida, setVista] = useState<VistaCuentas>('alumnos')
+  const [vistaElegida, setVista] = useState<VistaCuentas>(
+    pedida === 'administracion' ? 'administracion' : rolInicial
+  )
   const vista: VistaCuentas = vistaElegida === 'administracion' && !superAdmin ? rol : vistaElegida
   const enAdministracion = vista === 'administracion'
   const administracion = useAccesosAdministrativos(superAdmin)

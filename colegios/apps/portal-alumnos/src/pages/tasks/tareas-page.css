@@ -1,0 +1,233 @@
+@font-face {
+  font-family: hightide;
+  src: url("../../assets/fonts/BNHightide-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.tareas-page {
+  --tareas-tinta: var(--color-on-surface);
+  --tareas-secundario: var(--color-on-surface-variant);
+  --tareas-borde: var(--portal-frame-border, var(--color-outline-variant));
+  --tareas-tarjeta: var(--color-surface);
+  --tareas-apagada: #f3f4f6;
+  --tareas-ruta-pasiva: #e4e0d9;
+  /* Título de lo ya entregado o vencido: gris en claro; en oscuro no cambia. */
+  --tareas-titulo-apagado: var(--tareas-secundario);
+  --tareas-eje-x: 255px;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 36px 28px 80px;
+  color: var(--tareas-tinta);
+}
+.dark .tareas-page { --tareas-apagada: var(--color-surface-container); --tareas-ruta-pasiva: #697384; --tareas-titulo-apagado: var(--tareas-tinta); }
+.tareas-page :is(button, a, input):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.tareas-page button { cursor: pointer; }
+
+.tareas-encabezado { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.tareas-sobretitulo { color: var(--tareas-secundario); font-size: 11px; font-weight: 600; letter-spacing: .07em; }
+.tareas-encabezado h1 { margin: 5px 0 0; font-size: clamp(30px, 3vw, 38px); font-weight: 600; line-height: 1.16; letter-spacing: -.045em; }
+.tareas-encabezado p { max-width: 620px; margin: 9px 0 0; color: var(--tareas-secundario); font-size: 14px; line-height: 1.6; }
+/* Dos columnas iguales: la pastilla blanca mide una y se desliza a la otra al
+   cambiar de vista. Vive dentro del mismo selector en las dos vistas, por eso la
+   transición se ve en vez de saltar. */
+.tareas-dock { position: relative; display: grid; flex: none; grid-template-columns: repeat(2, minmax(62px, 1fr)); gap: 2px; border-radius: 999px; padding: 5px; background: var(--color-surface-container); }
+.tareas-dock-indicador { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 12px) / 2); border-radius: 999px; background: var(--tareas-tarjeta); box-shadow: 0 1px 3px rgb(0 0 0 / 9%); transition: transform 320ms cubic-bezier(.22, 1, .36, 1); }
+.tareas-dock[data-vista='tabla'] .tareas-dock-indicador { transform: translateX(calc(100% + 2px)); }
+.tareas-dock button { position: relative; z-index: 1; border: 0; border-radius: 999px; padding: 7px 12px; background: transparent; color: var(--tareas-secundario); font-size: 12px; font-weight: 500; transition: color 200ms ease; }
+.tareas-dock button.is-active { color: var(--tareas-tinta); font-weight: 600; }
+
+.tareas-filtros { display: flex; align-items: center; gap: 15px; margin-top: 31px; }
+.tareas-filtros > span { flex: none; color: var(--tareas-secundario); font-size: 11px; }
+.tareas-filtros > div { display: flex; overflow-x: auto; gap: 7px; padding: 3px 1px 7px; scrollbar-width: none; }
+.tareas-filtros > div::-webkit-scrollbar { display: none; }
+.tareas-filtros button { flex: none; min-height: 32px; border: 1px solid var(--tareas-borde); border-radius: 999px; padding: 6px 13px; background: var(--tareas-tarjeta); color: var(--tareas-secundario); font-size: 12px; font-weight: 500; }
+.tareas-filtros button:hover { background: var(--color-surface-container); }
+.tareas-filtros button.is-active { border-color: #b9d1ff; background: #eef5ff; color: #185adc; }
+.dark .tareas-filtros button.is-active { border-color: #426bbb; background: #1b2e52; color: #b9d1ff; }
+
+.tareas-linea { display: grid; gap: 0; margin-top: 38px; }
+.tareas-etapa { --etapa: #d64e20; --etapa-linea: #ff632b; --etapa-fondo: #fdece6; --etapa-borde: #ffd7ca; display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 18px; min-width: 0; }
+.tareas-etapa--programadas { --etapa: #087f86; --etapa-linea: #05c7c7; --etapa-fondo: #ebffff; --etapa-borde: #a5e9e9; }
+.tareas-etapa--entregadas { --etapa: #9445c8; --etapa-linea: var(--tareas-ruta-pasiva); --etapa-fondo: #f6ebff; --etapa-borde: #e8cefa; }
+.tareas-etapa--vencidas { --etapa: #2882b8; --etapa-linea: var(--tareas-ruta-pasiva); --etapa-fondo: #e9f6ff; --etapa-borde: #c9e6f8; }
+.dark .tareas-etapa { --etapa-fondo: rgb(240 120 77 / 13%); --etapa-borde: rgb(240 120 77 / 28%); }
+.dark .tareas-etapa--programadas { --etapa-fondo: rgb(12 171 184 / 13%); --etapa-borde: rgb(12 171 184 / 28%); }
+.dark .tareas-etapa--entregadas { --etapa-fondo: rgb(148 69 200 / 13%); --etapa-borde: rgb(148 69 200 / 30%); }
+.dark .tareas-etapa--vencidas { --etapa-fondo: rgb(40 130 184 / 13%); --etapa-borde: rgb(40 130 184 / 30%); }
+.tareas-etapa-intro { padding: 3px 5px 34px 0; }
+.tareas-etapa-chip { display: inline-flex; align-items: center; border: 1px solid var(--etapa-borde); border-radius: 999px; padding: 3px 9px; background: var(--etapa-fondo); color: var(--etapa); font-size: 11px; line-height: 16px; }
+.tareas-etapa-intro h2 { margin: 11px 0 0; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.035em; }
+.tareas-etapa-intro p { max-width: 205px; margin: 8px 0 0; color: var(--tareas-secundario); font-size: 12px; line-height: 1.55; }
+.tareas-etapa-trayecto { display: flex; min-width: 0; min-height: 126px; flex-direction: column; gap: 9px; margin-left: 12px; border-left: 3px solid var(--etapa-linea); padding: 0 0 38px 30px; }
+.tareas-etapa:last-child .tareas-etapa-trayecto { padding-bottom: 30px; }
+.tareas-etapa:first-child .tareas-etapa-trayecto { position: relative; border-left: 0; padding-top: 20px; padding-left: 33px; background: linear-gradient(#ff632b, #ff632b) left top / 3px 4px no-repeat; }
+.tareas-etapa:first-child .tareas-etapa-trayecto::before { position: absolute; top: 29px; bottom: 0; left: 0; width: 3px; background: #ff632b; content: ""; }
+.tareas-etapa:first-child .tareas-etapa-trayecto::after { position: absolute; top: 9px; left: -6px; box-sizing: border-box; width: 15px; height: 15px; border: 1px solid var(--tareas-ruta-pasiva); border-radius: 50%; background: var(--tareas-tarjeta); content: ""; }
+.tareas-etapa--programadas .tareas-etapa-trayecto { position: relative; border-left-color: var(--tareas-ruta-pasiva); }
+/* El turquesa no corta en seco contra el gris: pasa el punto de «ahora» y se
+   difumina hacia la ruta gris. */
+.tareas-etapa--programadas .tareas-etapa-trayecto::before { position: absolute; top: 0; left: -3px; width: 3px; height: 124px; background: linear-gradient(#05c7c7 0, #05c7c7 60px, var(--tareas-ruta-pasiva) 124px); content: ""; }
+.tareas-hito { position: relative; min-width: 0; }
+.tareas-hito::before, .tareas-etapa-vacia::before, .tareas-esqueleto::before { position: absolute; top: 22px; left: -40px; box-sizing: border-box; width: 17px; height: 17px; border: 4px solid var(--etapa-fondo); border-radius: 50%; background: var(--etapa-linea); box-shadow: 0 0 0 1px var(--etapa-linea); content: ""; }
+.tareas-etapa--pendientes .tareas-hito::before, .tareas-etapa--pendientes .tareas-etapa-vacia::before { display: none; }
+/* En oscuro el fondo de la etapa es translúcido, y el anillo dejaba ver el
+   relleno del punto: quedaba un círculo macizo. Se mezcla con el fondo de la
+   página para que el anillo sea opaco y el punto se vea como en claro. Con
+   `:where` pesa lo mismo que la regla del punto grande, así no pisa el borde
+   gris de los puntos huecos, que son más específicos. */
+:where(.dark) :is(.tareas-hito, .tareas-etapa-vacia, .tareas-esqueleto)::before { border-color: color-mix(in srgb, var(--etapa-linea) 16%, var(--color-background)); }
+/* Los puntos huecos no tocan la línea: un anillo del color del fondo la corta
+   alrededor de cada uno, como el punto de partida de arriba. */
+.tareas-etapa--programadas .tareas-hito:not(:first-of-type)::before, .tareas-etapa--entregadas .tareas-hito::before { top: 24px; left: -38px; width: 13px; height: 13px; border: 1px solid var(--tareas-ruta-pasiva); background: var(--tareas-tarjeta); box-shadow: 0 0 0 5px var(--color-background); }
+/* Lo vencido lleva un candado en lugar del punto. */
+.tareas-etapa--vencidas .tareas-hito::before { display: none; }
+.tareas-hito-candado { position: absolute; z-index: 1; top: 21px; left: -42px; display: grid; box-sizing: border-box; width: 21px; height: 21px; place-items: center; border: 1px solid var(--tareas-ruta-pasiva); border-radius: 50%; background: var(--tareas-apagada); color: #a1a1aa; box-shadow: 0 0 0 5px var(--color-background); }
+.dark .tareas-hito-candado { color: var(--tareas-secundario); }
+/* Rótulo fino sobre las tarjetas: cuántas quedan o cuándo abren. */
+.tareas-rotulo { margin: 0; color: #6f6f6f; font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", sans-serif; font-size: 12px; font-weight: 400; line-height: 16px; }
+.dark .tareas-rotulo { color: var(--tareas-secundario); }
+.tareas-hito + .tareas-rotulo { margin-top: 9px; }
+.tareas-etapa-vacia { position: relative; margin: 0; border: 1px dashed var(--tareas-borde); border-radius: 11px; padding: 25px 17px; color: var(--tareas-secundario); font-size: 12px; }
+.tareas-esqueleto { position: relative; display: block; min-height: 63px; border-radius: 11px; }
+
+.tareas-tarjeta { display: grid; min-height: 63px; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; border: 1px solid var(--tareas-borde); border-radius: 11px; padding: 8px 12px; background: var(--tareas-tarjeta); }
+.tareas-tarjeta--entregadas, .tareas-tarjeta--vencidas { background: var(--tareas-apagada); }
+.tareas-tarjeta-fecha { display: flex; width: 44px; height: 44px; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--etapa-fondo); color: var(--etapa); font-variant-numeric: tabular-nums; }
+.tareas-tarjeta-fecha strong { font-size: 18px; font-weight: 700; line-height: 21px; }
+.tareas-tarjeta-fecha span { font-size: 10px; font-weight: 600; line-height: 12px; letter-spacing: .04em; }
+.tareas-tarjeta-contenido { min-width: 0; }
+.tareas-tarjeta-meta { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 3px 7px; color: var(--tareas-secundario); font-size: 11px; line-height: 15px; }
+.tareas-tarjeta-meta i { font-style: normal; }
+.tareas-tarjeta-curso { overflow: hidden; max-width: 240px; text-overflow: ellipsis; white-space: nowrap; }
+.tareas-tarjeta h3 { overflow: hidden; margin: 3px 0 0; font-size: 14px; font-weight: 600; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.tareas-tarjeta-accion { display: inline-flex; min-height: 32px; flex: none; align-items: center; justify-content: center; gap: 3px; border: 1px solid var(--tareas-borde); border-radius: 7px; padding: 6px 10px; background: var(--tareas-tarjeta); color: var(--tareas-tinta); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background 150ms ease, transform 150ms ease; }
+.tareas-tarjeta-accion:hover { transform: translateY(-1px); background: var(--color-surface-container); }
+.tareas-tarjeta--pendientes .tareas-tarjeta-accion { border-color: #ff683d; background: #ff683d; color: #fff; }
+.tareas-tarjeta--pendientes .tareas-tarjeta-accion:hover { background: #e95024; }
+.tareas-tarjeta--entregadas .tareas-tarjeta-accion, .tareas-tarjeta--vencidas .tareas-tarjeta-accion { color: var(--tareas-secundario); }
+.tareas-tarjeta--entregadas h3, .tareas-tarjeta--vencidas h3 { color: var(--tareas-titulo-apagado); }
+
+.tareas-cursos-final { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0 0 22px; padding-top: 74px; }
+.tareas-cursos-final::after { position: absolute; z-index: 1; top: 0; left: var(--tareas-eje-x); width: 3px; height: 27px; background: var(--tareas-ruta-pasiva); content: ""; }
+.tareas-cursos-union { position: absolute; top: 0; left: calc(var(--tareas-eje-x) - 62.5px); width: 128px; height: 74px; overflow: visible; }
+.tareas-cursos-union-estrecha { display: none; }
+/* El borde es un degradado del mismo azul al gris claro: arriba se funde con el
+   relleno y las esquinas superiores quedan tan limpias como las de abajo. Con un
+   borde de dos colores, la esquina se partía en diagonal y asomaba una muesca.
+   Es idéntico en claro y en oscuro —colores, borde y texto—, por eso no usa
+   tokens del tema y no tiene reglas `.dark`. */
+.tareas-curso-banner { --banner-borde: #e4e7ed; position: relative; display: flex; min-height: 215px; flex-direction: column; justify-content: flex-end; overflow: hidden; border: 1px solid transparent; border-radius: 12px; padding: 92px 30px 26px; background: linear-gradient(180deg, #2d6ef0 0%, #64aaff 13%, #b5dbff 27%, #eaf4ff 47%, #fff 76%, #fff 100%) padding-box, linear-gradient(180deg, #2d6ef0 0%, #b5dbff 27%, var(--banner-borde) 47%, var(--banner-borde) 100%) border-box; }
+.tareas-curso-banner span { color: #496685; font-size: 11px; }
+.tareas-curso-banner strong { margin-top: 14px; color: #171b22; font-family: hightide, "hightide Fallback", sans-serif; font-size: 64px; font-weight: 400; line-height: 51px; letter-spacing: -.64px; overflow-wrap: anywhere; }
+.tareas-curso-banner small { margin-top: 8px; color: #496685; font-size: 11px; }
+/* En oscuro, la unión solo toma el gris de la línea de arriba; abajo llega al
+   mismo azul del recuadro, que no cambia de tema. */
+.dark .tareas-cursos-union stop:nth-child(-n+2) { stop-color: #697384; }
+
+/* ── Tabla: las tareas por estado, con el lenguaje del horario ─────
+   (packages/api/src/agenda-horario.css): cabeceras grises, tarjetas en
+   pasteles poco intensos y un punto de color por estado. */
+.tareas-page--tabla {
+  --tablero-suave: #f4f4f5;
+  --tablero-etiqueta: rgb(255 255 255 / 65%);
+  --pendientes-fondo: #edf5ff;
+  --pendientes-punto: #5aabff;
+  --programadas-fondo: #f3f0ff;
+  --programadas-punto: #9b8afb;
+  --entregadas-fondo: #ebf9f2;
+  --entregadas-punto: #34c38f;
+  --vencidas-fondo: #fff0f6;
+  --vencidas-punto: #ff5aa1;
+  /* A todo el ancho y pegada a la izquierda, con el mismo margen del horario. */
+  width: 100%;
+  margin: 0;
+  padding: 36px 24px 48px;
+}
+.dark .tareas-page--tabla {
+  --tablero-suave: var(--color-surface-container);
+  --tablero-etiqueta: rgb(255 255 255 / 7%);
+  --pendientes-fondo: rgb(90 171 255 / 14%);
+  --programadas-fondo: rgb(155 138 251 / 14%);
+  --entregadas-fondo: rgb(52 195 143 / 13%);
+  --vencidas-fondo: rgb(255 90 161 / 13%);
+}
+.tareas-columna--pendientes { --columna-fondo: var(--pendientes-fondo); --columna-punto: var(--pendientes-punto); }
+.tareas-columna--programadas { --columna-fondo: var(--programadas-fondo); --columna-punto: var(--programadas-punto); }
+.tareas-columna--entregadas { --columna-fondo: var(--entregadas-fondo); --columna-punto: var(--entregadas-punto); }
+.tareas-columna--vencidas { --columna-fondo: var(--vencidas-fondo); --columna-punto: var(--vencidas-punto); }
+
+/* Encabezado como el de «Tu Horario»: título, una línea gris y la leyenda. */
+.tareas-page--tabla .tareas-encabezado h1 { margin: 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -1.4px; }
+.tareas-page--tabla .tareas-encabezado p { max-width: none; margin: 3px 0 0; font-size: 12px; line-height: 18px; }
+.tareas-page--tabla .tareas-filtros { margin-top: 24px; }
+.tareas-tabla { margin-top: 24px; border-top: 1px solid var(--tareas-borde); }
+.tareas-tabla-leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; color: var(--tareas-secundario); font-size: 12px; line-height: 18px; }
+.tareas-tabla-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.tareas-tabla-leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--columna-punto); }
+
+.tareas-tablero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 16px; }
+.tareas-columna { min-width: 0; }
+.tareas-columna h3 { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; border-radius: 8px; padding: 10px 12px; background: var(--tablero-suave); font-size: 13px; font-weight: 500; line-height: 20px; }
+.tareas-columna h3 span { display: flex; align-items: center; gap: 6px; }
+.tareas-columna h3 i { width: 6px; height: 6px; border-radius: 50%; background: var(--columna-punto); }
+.tareas-columna h3 small { color: var(--tareas-secundario); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.tareas-columna-lista { display: flex; flex-direction: column; gap: 8px; }
+.tareas-columna-vacia { margin: 0; border: 1px dashed var(--tareas-borde); border-radius: 8px; padding: 18px 12px; color: var(--tareas-secundario); font-size: 12px; line-height: 18px; text-align: center; }
+.tareas-tablero-esqueleto { display: block; height: 104px; border-radius: 8px; }
+
+.tareas-ficha { display: block; min-width: 0; border-radius: 8px; padding: 12px; background: var(--columna-fondo); color: var(--tareas-tinta); text-decoration: none; overflow-wrap: anywhere; transition: filter 150ms ease; }
+.tareas-ficha:hover { filter: brightness(.98); }
+.dark .tareas-ficha:hover { filter: brightness(1.12); }
+.tareas-ficha strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 500; line-height: 19px; }
+.tareas-columna--entregadas .tareas-ficha strong, .tareas-columna--vencidas .tareas-ficha strong { color: var(--tareas-titulo-apagado); }
+.tareas-ficha-hora { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 9px; color: var(--tareas-secundario); font-size: 11px; line-height: 17px; font-variant-numeric: tabular-nums; }
+.tareas-ficha-hora svg { flex: none; }
+.tareas-ficha-curso { display: block; margin: 5px 0 10px; color: var(--tareas-secundario); font-size: 11px; line-height: 17px; }
+.tareas-ficha-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.tareas-ficha-etiquetas span { border-radius: 999px; padding: 1px 7px; background: var(--tablero-etiqueta); color: var(--tareas-secundario); font-size: 10px; line-height: 16px; }
+.tareas-ficha-etiquetas .is-destacada { color: var(--tareas-tinta); font-weight: 600; }
+
+@media (max-width: 1023px) {
+  .tareas-tablero { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+}
+@media (max-width: 900px) {
+  .tareas-page { --tareas-eje-x: 182px; }
+  .tareas-etapa { grid-template-columns: 160px minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 680px) {
+  .tareas-page { --tareas-eje-x: 6px; padding: 25px 16px 65px; }
+  .tareas-encabezado { flex-direction: column; align-items: stretch; gap: 15px; }
+  .tareas-dock { align-self: flex-start; }
+  .tareas-encabezado p { font-size: 12px; }
+  .tareas-dock { grid-template-columns: repeat(2, minmax(48px, 1fr)); }
+  .tareas-dock button { padding: 7px 9px; }
+  .tareas-filtros { display: block; margin-top: 23px; }
+  .tareas-filtros > div { margin-top: 5px; }
+  .tareas-linea { margin-top: 30px; }
+  .tareas-etapa { display: block; }
+  .tareas-etapa-intro { padding: 0 0 13px 17px; }
+  .tareas-etapa-intro h2 { margin-top: 7px; font-size: 18px; }
+  .tareas-etapa-intro p { max-width: none; margin-top: 4px; }
+  .tareas-etapa-trayecto { min-height: 115px; margin-left: 6px; padding-left: 23px; padding-bottom: 37px; }
+  .tareas-etapa:first-child .tareas-etapa-trayecto { padding-left: 26px; }
+  .tareas-hito::before, .tareas-etapa-vacia::before, .tareas-esqueleto::before { left: -33px; }
+  .tareas-etapa--programadas .tareas-hito:not(:first-of-type)::before, .tareas-etapa--entregadas .tareas-hito::before { left: -31px; }
+  .tareas-hito-candado { left: -35px; }
+  .tareas-tarjeta { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .tareas-tarjeta-fecha { width: 40px; height: 40px; }
+  .tareas-tarjeta h3 { overflow: visible; white-space: normal; }
+  .tareas-tarjeta-accion { grid-column: 2; justify-self: start; margin-top: 1px; }
+  .tareas-cursos-union { left: 0; width: 96px; }
+  .tareas-cursos-union-ancha { display: none; }
+  .tareas-cursos-union-estrecha { display: block; }
+  .tareas-curso-banner { min-height: 180px; padding: 72px 22px 23px; }
+  .tareas-curso-banner strong { font-size: clamp(36px, 9vw, 50px); line-height: .9; }
+  .tareas-page--tabla { padding: 24px 16px 32px; }
+  .tareas-page--tabla .tareas-encabezado h1 { font-size: 30px; line-height: 38px; letter-spacing: -1px; }
+  .tareas-tablero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tareas-tarjeta-accion, .tareas-ficha, .tareas-dock-indicador, .tareas-dock button { transition: none; }
+}

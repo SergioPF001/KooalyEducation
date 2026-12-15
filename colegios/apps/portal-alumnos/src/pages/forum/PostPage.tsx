@@ -67,7 +67,7 @@ export default function PostPage() {
           </div>
 
           <main className="flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
-            <div className="mx-auto flex w-full max-w-[1285px] gap-10 px-6 pb-10 pt-6 xl:gap-16">
+            <div className="mx-auto flex w-full max-w-[1285px] gap-8 px-6 pb-10 pt-4">
               <section className="flex min-w-0 flex-1 flex-col gap-4 xl:max-w-[860px]">
                 <Link
                   to="/foro"
@@ -80,7 +80,7 @@ export default function PostPage() {
                 <HiloEsqueleto />
               </section>
 
-              <div className="hidden xl:block">
+              <div className="hidden border-l border-outline-variant pl-8 xl:block">
                 <PanelComunidad comunidad={comunidadAula} />
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function PostPage() {
         </div>
 
         <main className="flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
-          <div className="mx-auto flex w-full max-w-[1285px] gap-10 px-6 pb-10 pt-6 xl:gap-16">
+          <div className="mx-auto flex w-full max-w-[1285px] gap-8 px-6 pb-10 pt-4">
             {/* ── Hilo ─────────────────────────────────────────────── */}
             <section className="flex min-w-0 flex-1 flex-col gap-4 xl:max-w-[860px]">
               <Link
@@ -253,8 +253,8 @@ export default function PostPage() {
               )}
             </section>
 
-            {/* ── Comunidad ────────────────────────────────────────── */}
-            <div className="hidden xl:block">
+            {/* ── Comunidad, separada del hilo por una línea gris ──── */}
+            <div className="hidden border-l border-outline-variant pl-8 xl:block">
               <PanelComunidad comunidad={comunidadAula} />
             </div>
           </div>

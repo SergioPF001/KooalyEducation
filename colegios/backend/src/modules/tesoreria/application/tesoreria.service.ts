@@ -1353,20 +1353,47 @@ export class TesoreriaService {
    * mensual se dispara dos veces —o si llega dos veces el evento de matrícula,
    * cosa que la bandeja de salida permite—, el segundo intento no cobra otra
    * vez.
+   *
+   * Se cobra desde el mes en que se matriculó: quien entra en octubre no debe
+   * las pensiones de marzo a septiembre. Antes se emitía el año entero, y una
+   * matrícula tardía nacía con meses ya vencidos de clases que no tuvo. El año
+   * es el del año lectivo de la matrícula, no el del calendario: matricular en
+   * diciembre para el año siguiente no puede cobrar pensiones del que termina.
    */
   async generarCronograma(datos: {
     matriculaId: string;
-    anio: number;
+    /** Por defecto, el del año lectivo de la matrícula. */
+    anio?: number;
     mesesLectivos?: number[];
   }): Promise<{ generados: number }> {
-    const meses = datos.mesesLectivos ?? [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const mesesDelAnio = datos.mesesLectivos ?? [
+      3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ];
 
     return this.uow.ejecutar(async (gestor) => {
-      const [matricula]: { institucion_id: string }[] = await gestor.query(
-        `SELECT an.institucion_id FROM matriculas m JOIN anios_lectivos an ON an.id = m.anio_lectivo_id WHERE m.id = $1`,
+      const [matricula]: {
+        institucion_id: string;
+        anio: number;
+        matriculado: string;
+      }[] = await gestor.query(
+        `SELECT an.institucion_id, an.anio,
+                to_char(m.matriculado_en, 'YYYY-MM') AS matriculado
+           FROM matriculas m
+           JOIN anios_lectivos an ON an.id = m.anio_lectivo_id
+          WHERE m.id = $1`,
         [datos.matriculaId],
       );
       if (!matricula) throw new NoEncontrado('la matrícula', datos.matriculaId);
+      const anio = datos.anio ?? Number(matricula.anio);
+      const [anioMatricula, mesMatricula] = matricula.matriculado
+        .split('-')
+        .map(Number);
+      /* Matriculado antes de que empiece el año: se cobra el año entero. En
+         el mismo año: desde su mes. Después de terminado: nada. */
+      const primerMes =
+        anioMatricula < anio ? 1 : anioMatricula > anio ? 13 : mesMatricula;
+      const meses = mesesDelAnio.filter((mes) => mes >= primerMes);
+      if (meses.length === 0) return { generados: 0 };
       const conceptos = await gestor.getRepository(ConceptoCobrable).find({
         where: [
           {
@@ -1391,17 +1418,36 @@ export class TesoreriaService {
 
       for (const concepto of conceptos) {
         for (const mes of meses) {
-          const periodoMes = `${datos.anio}-${String(mes).padStart(2, '0')}-01`;
+          const periodoMes = `${anio}-${String(mes).padStart(2, '0')}-01`;
           const monto = Number(concepto.montoBase);
           const descuento = Number(((monto * descuentoPct) / 100).toFixed(2));
 
           /* `ON CONFLICT DO NOTHING` sobre el único: es lo que hace idempotente
-             al proceso sin tener que consultar antes cada cargo. */
+             al proceso sin tener que consultar antes cada cargo.
+
+             El único es por matrícula, y quien cambia de sección estrena una:
+             el `NOT EXISTS` mira las demás del mismo alumno en ese año, para
+             no cobrarle otra vez el mes que ya pagó o que ya debe en la
+             anterior. Lo anulado no cuenta: es lo que se anuló al retirarlo. */
           const resultado: unknown[] = await gestor.query(
             `INSERT INTO cargos
                (id, matricula_id, concepto_id, periodo_mes, monto, descuento, monto_neto,
                 moneda, vence_en, estado)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pendiente')
+             SELECT $1::uuid, $2::uuid, $3::uuid, $4::date, $5::numeric,
+                    $6::numeric, $7::numeric, $8, $9::date, 'pendiente'
+              WHERE NOT EXISTS (
+                SELECT 1
+                  FROM matriculas esta
+                  JOIN matriculas otra ON otra.alumno_id = esta.alumno_id
+                                      AND otra.anio_lectivo_id = esta.anio_lectivo_id
+                                      AND otra.id <> esta.id
+                  JOIN cargos previo ON previo.matricula_id = otra.id
+                 WHERE esta.id = $2::uuid
+                   AND previo.concepto_id = $3::uuid
+                   AND previo.periodo_mes = $4::date
+                   AND previo.estado <> 'anulado'
+                   AND previo.eliminado_en IS NULL
+              )
              ON CONFLICT DO NOTHING
              RETURNING id`,
             [
@@ -1413,7 +1459,7 @@ export class TesoreriaService {
               descuento.toFixed(2),
               (monto - descuento).toFixed(2),
               concepto.moneda,
-              `${datos.anio}-${String(mes).padStart(2, '0')}-15`,
+              `${anio}-${String(mes).padStart(2, '0')}-15`,
             ],
           );
 
@@ -1425,7 +1471,7 @@ export class TesoreriaService {
         await this.publicador.publicar(
           evento(EVENTOS.CargoGenerado, 'matricula', datos.matriculaId, {
             matriculaId: datos.matriculaId,
-            anio: datos.anio,
+            anio,
             generados,
           }),
         );
@@ -1608,11 +1654,21 @@ export class TesoreriaService {
         restante = Number((restante - aplicar).toFixed(2));
       }
 
-      /* Un sobrante queda registrado como pago sin aplicar: es un adelanto, y
-         se aplicará solo cuando se genere el cargo del mes siguiente. */
+      /* Un cobro de caja no puede pasar de lo que se debe. Antes el sobrante
+         quedaba «a favor», pero nada lo aplicaba después: el dinero quedaba
+         suelto y la familia seguía viendo deuda en los cargos nuevos. El
+         portal ya cobra exactamente lo marcado; esto cierra el resto de
+         caminos. La excepción revierte la transacción entera. Un cobro en
+         línea ya ocurrió en la pasarela y se registra igual, para no perderlo. */
       if (restante > 0) {
-        this.log.log(
-          `Pago ${pago.id} deja ${restante} a favor de la matrícula`,
+        if (!datos.ordenIzipay) {
+          throw new ReglaViolada(
+            `El monto supera la deuda pendiente por S/ ${restante.toFixed(2)}. Registra solo lo que se debe.`,
+            { excedente: restante },
+          );
+        }
+        this.log.warn(
+          `Pago en línea ${pago.id} deja ${restante} sin aplicar en la matrícula`,
         );
       }
 
@@ -1701,15 +1757,18 @@ export class TesoreriaService {
 
       /* Las aplicaciones se retiran lógicamente y cada cargo recalcula su
          estado desde lo que le queda aplicado: así no hay que adivinar en qué
-         estado estaba antes. */
+         estado estaba antes. Un cargo con el plazo ya cumplido vuelve como
+         vencido —antes volvía «pendiente» y salía de la lista de vencidos—,
+         y uno anulado se queda anulado. */
       await gestor.getRepository(PagoAplicacion).softDelete({ pagoId });
 
       if (aplicaciones.length > 0) {
         await gestor.query(
           `UPDATE cargos c
               SET estado = CASE
-                    WHEN COALESCE(ap.total, 0) = 0 THEN 'pendiente'
                     WHEN COALESCE(ap.total, 0) >= c.monto_neto THEN 'pagado'
+                    WHEN c.vence_en < CURRENT_DATE THEN 'vencido'
+                    WHEN COALESCE(ap.total, 0) = 0 THEN 'pendiente'
                     ELSE 'parcial'
                   END,
                   actualizado_en = now()
@@ -1721,7 +1780,8 @@ export class TesoreriaService {
                 WHERE c2.id = ANY($1)
                 GROUP BY c2.id
              ) ap
-            WHERE c.id = ap.cargo_id`,
+            WHERE c.id = ap.cargo_id
+              AND c.estado <> 'anulado'`,
           [[...new Set(aplicaciones.map((a) => a.cargoId))]],
         );
       }
@@ -2241,7 +2301,10 @@ export class TesoreriaService {
    */
   async marcarVencidos(): Promise<number> {
     return this.uow.ejecutar(async (gestor) => {
-      const filas = await gestor.query<{ matricula_id: string }[]>(
+      /* De un `UPDATE … RETURNING` el driver de PostgreSQL devuelve la tupla
+         `[filas, recuento]`, no las filas: tomarla por filas daba siempre
+         «2» y una lista de matrículas nulas. */
+      const resultado: unknown = await gestor.query(
         `UPDATE cargos
             SET estado = 'vencido', actualizado_en = now()
           WHERE estado IN ('pendiente','parcial')
@@ -2249,9 +2312,17 @@ export class TesoreriaService {
             AND eliminado_en IS NULL
         RETURNING matricula_id`,
       );
+      const filas = (
+        Array.isArray(resultado) && Array.isArray(resultado[0])
+          ? resultado[0]
+          : resultado
+      ) as { matricula_id: string }[];
       if (filas.length > 0) {
+        /* El agregado de un lote no tiene id propio y la bandeja de salida
+           exige un UUID: con «lote» la inserción fallaba y revertía el
+           marcado entero. */
         await this.publicador.publicar(
-          evento(EVENTOS.CargosVencidosMarcados, 'cargo', 'lote', {
+          evento(EVENTOS.CargosVencidosMarcados, 'cargo', uuidv7(), {
             matriculaIds: [...new Set(filas.map((fila) => fila.matricula_id))],
           }),
         );

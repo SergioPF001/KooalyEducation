@@ -360,11 +360,13 @@ function BuscadorAlumno({ onElegir }: { onElegir: (alumno: AlumnoReporte) => voi
       </Campo>
 
       {sugerencias.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-[190px] w-full overflow-y-auto rounded-[16px] border border-outline-variant bg-surface p-1 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.3)]">
+        <ul role="listbox" aria-label="Alumnos encontrados" className="absolute z-20 mt-1 max-h-[190px] w-full overflow-y-auto rounded-[16px] border border-outline-variant bg-surface p-1 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.3)]">
           {sugerencias.map(alumno => (
-            <li key={alumno.id}>
+            <li key={alumno.id} role="none">
               <button
                 type="button"
+                role="option"
+                aria-selected={false}
                 onClick={() => onElegir(alumno)}
                 className="flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-surface-container"
               >

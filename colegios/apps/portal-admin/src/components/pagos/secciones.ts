@@ -64,13 +64,15 @@ export function useSeccionesTesoreria() {
         descripcion: 'Últimos pagos registrados en caja y por los canales digitales.',
         columnas: [
           { key: 'n', label: 'N', tipo: 'indice', ancho: '5%' },
-          { key: 'alumno', label: 'Alumno', tipo: 'principal', ancho: '24%' },
-          { key: 'aula', label: 'Aula', tipo: 'texto', ancho: '11%' },
+          { key: 'alumno', label: 'Alumno', tipo: 'principal', ancho: '22%' },
+          { key: 'aula', label: 'Aula', tipo: 'texto', ancho: '10%' },
           { key: 'concepto', label: 'Concepto', tipo: 'enlace', ancho: '16%' },
-          { key: 'medio', label: 'Medio', tipo: 'texto', ancho: '12%' },
+          { key: 'medio', label: 'Medio', tipo: 'texto', ancho: '11%' },
           { key: 'fecha', label: 'Fecha', tipo: 'texto', ancho: '10%' },
-          { key: 'monto', label: 'Monto', tipo: 'monto', ancho: '11%' },
+          { key: 'monto', label: 'Monto', tipo: 'monto', ancho: '10%' },
           { key: 'estado', label: 'Estado', tipo: 'estado', ancho: '11%' },
+          /* Anular un cobro mal registrado; el resto de la fila abre el reporte. */
+          { key: 'acciones', label: '', tipo: 'acciones', ancho: '5%' },
         ],
         filas: panel.recientes.map((p, i) => ({
           filaId: p.id,
@@ -83,6 +85,8 @@ export function useSeccionesTesoreria() {
           fecha: fechaCorta(p.pagadoEn),
           monto: soles(p.monto),
           estado: p.estado,
+          acciones: `pago de ${p.alumno}`,
+          comprobante: p.comprobante ?? '',
         })),
       },
       {

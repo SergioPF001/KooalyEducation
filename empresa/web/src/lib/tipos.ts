@@ -109,6 +109,8 @@ export interface ResumenSuscripcion {
   cobro_pendiente_id: string | null
   cobro_pendiente_monto: number | null
   cobro_pendiente_vence: string | null
+  urls: Partial<Record<Portal, string>>
+  cancelar_al_vencer: boolean
 }
 
 export interface Cobro {
@@ -122,6 +124,7 @@ export interface Cobro {
   pagado_en: string | null
   metodo: string | null
   referencia: string | null
+  comprobante: number | null
 }
 
 export type Portal = 'alumnos' | 'profesores' | 'padres' | 'admin'
@@ -146,6 +149,10 @@ export interface Suscripcion {
   actividad: Actividad[]
   recordatorios: { id: string; tipo: string; destinatario: string; manual: boolean; enviado_en: string; concepto: string }[]
   pasos: { clave: string; titulo: string }[]
+  facturacion: Facturacion
+  cancelar_al_vencer: boolean
+  motivo_cancelacion: string | null
+  cancelacion_solicitada_en: string | null
 }
 
 export interface ResumenTicket {
@@ -183,4 +190,60 @@ export interface Miembro extends Persona {
   activo: boolean
   creado_en: string
   ultimo_acceso: string | null
+}
+
+export interface Facturacion {
+  razonSocial?: string
+  ruc?: string
+  direccion?: string
+  correo?: string
+}
+
+/** Un comprobante: un cobro pagado, con su número correlativo. */
+export interface Comprobante {
+  id: string
+  comprobante: number
+  concepto: string
+  periodo_inicio: string | null
+  periodo_fin: string | null
+  monto: number
+  pagado_en: string
+  metodo: string | null
+  referencia: string | null
+  suscripcion_id: string
+  nombre_institucion: string
+  plan: Plan
+  cliente_nombre: string
+  cliente_email: string
+}
+
+export interface MetodoPago {
+  id: string
+  proveedor: 'izipay' | 'simulado'
+  marca: string
+  ultimos4: string
+  vence_mes: number | null
+  vence_anio: number | null
+  predeterminado: boolean
+  creado_en: string
+}
+
+export interface Notificacion {
+  id: string
+  tipo: string
+  titulo: string
+  texto: string | null
+  enlace: string | null
+  leida_en: string | null
+  creado_en: string
+}
+
+export interface Sesion {
+  id: string
+  ip: string | null
+  agente: string | null
+  creado_en: string
+  ultimo_uso: string
+  expira_en: string
+  actual: boolean
 }

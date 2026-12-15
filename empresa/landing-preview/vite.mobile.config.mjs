@@ -40,5 +40,5 @@ export default defineConfig({ root, define: { global: 'globalThis', __DEV__: 'fa
   { find: 'react', replacement: `${mobile}/node_modules/react` },
   { find: '@', replacement: `${mobile}/src` },
 ], extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'], dedupe: ['react', 'react-dom'] },
-optimizeDeps: { include: [] },
+optimizeDeps: { entries: ['mobile.html'], include: [] },
 server: { host: '127.0.0.1', port: 5189, strictPort: true, fs: { allow: [repo] } } });

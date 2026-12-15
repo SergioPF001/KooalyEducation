@@ -134,7 +134,10 @@ export class AuthController {
   @Publico()
   @Post('refrescar')
   @HttpCode(200)
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  /* Por IP, y un colegio entero sale por una sola: con 30 por minuto, a la hora
+     de entrada el portal mandaba al login a quien ya tenía sesión. Subirlo no
+     abre nada: el token son 48 bytes al azar, no se adivina probando. */
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Rota el token de refresco y emite uno de acceso nuevo',
   })

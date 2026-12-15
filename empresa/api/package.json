@@ -19,10 +19,12 @@
     "@nestjs/platform-express": "^11.2.7",
     "@nestjs/throttler": "^6.5.0",
     "@node-rs/argon2": "^2.2.1",
+    "@pdf-lib/fontkit": "^1.1.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "helmet": "^8.3.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",
     "resend": "^6.29.0",
@@ -43,10 +45,16 @@
     "typescript": "^5.7.3"
   },
   "jest": {
-    "moduleFileExtensions": ["js", "json", "ts"],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
-    "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
     "testEnvironment": "node"
   }
 }

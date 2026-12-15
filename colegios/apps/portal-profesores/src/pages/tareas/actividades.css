@@ -1,0 +1,81 @@
+/* Actividades del docente: el mismo diseño que la vista «Tabla» de Tareas en
+   el portal de alumnos (apps/portal-alumnos/src/pages/tasks/tareas-page.css),
+   que toma el lenguaje del horario (packages/api/src/agenda-horario.css):
+   cabeceras grises, tarjetas en pasteles poco intensos y un punto de color
+   por estado. */
+.actividades-pagina {
+  --act-borde: var(--portal-frame-border, var(--color-outline-variant));
+  --act-secundario: var(--color-on-surface-variant);
+  --act-suave: #f4f4f5;
+  --act-etiqueta: rgb(255 255 255 / 65%);
+  /* Título de lo ya cerrado: gris en claro; en oscuro no cambia. */
+  --act-titulo-apagado: var(--act-secundario);
+  --por-calificar-fondo: #fff0f6;
+  --por-calificar-punto: #ff5aa1;
+  --en-curso-fondo: #edf5ff;
+  --en-curso-punto: #5aabff;
+  --programadas-fondo: #f3f0ff;
+  --programadas-punto: #9b8afb;
+  --cerradas-fondo: #ebf9f2;
+  --cerradas-punto: #34c38f;
+  padding: 36px 24px 48px;
+  color: var(--color-on-surface);
+}
+.dark .actividades-pagina {
+  --act-suave: var(--color-surface-container);
+  --act-etiqueta: rgb(255 255 255 / 7%);
+  --act-titulo-apagado: var(--color-on-surface);
+  --por-calificar-fondo: rgb(255 90 161 / 13%);
+  --en-curso-fondo: rgb(90 171 255 / 14%);
+  --programadas-fondo: rgb(155 138 251 / 14%);
+  --cerradas-fondo: rgb(52 195 143 / 13%);
+}
+.actividades-pagina :is(a, button):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.actividades-columna--por-calificar { --columna-fondo: var(--por-calificar-fondo); --columna-punto: var(--por-calificar-punto); }
+.actividades-columna--en-curso { --columna-fondo: var(--en-curso-fondo); --columna-punto: var(--en-curso-punto); }
+.actividades-columna--programadas { --columna-fondo: var(--programadas-fondo); --columna-punto: var(--programadas-punto); }
+.actividades-columna--cerradas { --columna-fondo: var(--cerradas-fondo); --columna-punto: var(--cerradas-punto); }
+
+/* ── Encabezado como el de «Tu Horario»: título, texto gris, leyenda y línea ── */
+.actividades-encabezado { border-bottom: 1px solid var(--act-borde); padding-bottom: 24px; }
+.actividades-encabezado h1 { margin: 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -1.4px; }
+.actividades-encabezado > p { margin: 3px 0 0; color: var(--act-secundario); font-size: 12px; line-height: 18px; }
+.actividades-leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; color: var(--act-secundario); font-size: 12px; line-height: 18px; }
+.actividades-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.actividades-leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--columna-punto); }
+
+/* ── Columnas ─────────────────────────────────────────────────── */
+.actividades-tablero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 16px; }
+.actividades-columna { min-width: 0; }
+.actividades-columna h2 { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; border-radius: 8px; padding: 10px 12px; background: var(--act-suave); font-size: 13px; font-weight: 500; line-height: 20px; }
+.actividades-columna h2 span { display: flex; align-items: center; gap: 6px; }
+.actividades-columna h2 i { width: 6px; height: 6px; border-radius: 50%; background: var(--columna-punto); }
+.actividades-columna h2 small { color: var(--act-secundario); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.actividades-columna-lista { display: flex; flex-direction: column; gap: 8px; }
+.actividades-columna-vacia { margin: 0; border: 1px dashed var(--act-borde); border-radius: 8px; padding: 18px 12px; color: var(--act-secundario); font-size: 12px; line-height: 18px; text-align: center; }
+.actividades-esqueleto { display: block; height: 104px; border-radius: 8px; }
+
+/* ── Tarjeta: como una clase del horario ──────────────────────── */
+.actividades-ficha { display: block; min-width: 0; border-radius: 8px; padding: 12px; background: var(--columna-fondo); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; transition: filter 150ms ease; }
+.actividades-ficha:hover { filter: brightness(.98); }
+.dark .actividades-ficha:hover { filter: brightness(1.12); }
+.actividades-ficha strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 500; line-height: 19px; }
+.actividades-columna--cerradas .actividades-ficha strong { color: var(--act-titulo-apagado); }
+.actividades-ficha-hora { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 9px; color: var(--act-secundario); font-size: 11px; line-height: 17px; font-variant-numeric: tabular-nums; }
+.actividades-ficha-hora svg { flex: none; }
+.actividades-ficha-curso { display: block; margin: 5px 0 10px; color: var(--act-secundario); font-size: 11px; line-height: 17px; }
+.actividades-ficha-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.actividades-ficha-etiquetas span { border-radius: 999px; padding: 1px 7px; background: var(--act-etiqueta); color: var(--act-secundario); font-size: 10px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.actividades-ficha-etiquetas .is-destacada { color: var(--color-on-surface); font-weight: 600; }
+
+@media (max-width: 1023px) {
+  .actividades-tablero { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+}
+@media (max-width: 680px) {
+  .actividades-pagina { padding: 24px 16px 32px; }
+  .actividades-encabezado h1 { font-size: 30px; line-height: 38px; letter-spacing: -1px; }
+  .actividades-tablero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actividades-ficha { transition: none; }
+}

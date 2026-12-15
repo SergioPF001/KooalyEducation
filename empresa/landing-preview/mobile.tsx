@@ -17,17 +17,18 @@ import { elegirTema } from '../../colegios/mobile/src/tema/preferencia';
 elegirTema('claro');
 
 const vista = new URLSearchParams(location.search).get('vista') ?? 'cursos';
-const routes = ['Inicio', 'Chat', 'Horario', 'Cuenta'].map((name, index) => ({ key: String(index), name }));
+const routes = ['index', 'mensajes', 'horario', 'cuenta'].map((name, index) => ({ key: String(index), name }));
 const index = vista === 'horario' ? 2 : vista === 'perfil' ? 3 : 0;
 const icons = [House, IconoMensajeria, IconoHorario, CircleUser];
+const titulos = ['Inicio', 'Chat', 'Horario', 'Cuenta'];
 const descriptors = Object.fromEntries(routes.map((r, i) => [r.key, { options: {
-  title: r.name, tabBarIcon: ({ color }: { color: string }) => React.createElement(icons[i], { color, size: 20, strokeWidth: 1.75 }),
+  title: titulos[i], tabBarIcon: ({ color }: { color: string }) => React.createElement(icons[i], { color, size: 20, strokeWidth: 1.75 }),
 } }]));
 
 createRoot(document.getElementById('root')!).render(
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 393, height: 766 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}>
-    <ContextoDisenoPortal value="alumno"><ContextoBarraSuperpuesta value={96}>
-      <View style={{ flex: 1 }}>
+    <ContextoDisenoPortal value="alumno"><ContextoBarraSuperpuesta value={vista === 'horario' || vista === 'perfil' ? 96 : 160}>
+      <View style={{ flex: 1, width: '100%', minWidth: 0 }}>
         {vista === 'horario' ? <Horario /> : vista === 'perfil' ? <PerfilPortal portal="alumno" /> : <InicioAcademico />}
         {vista !== 'perfil' && <BarraPortal {...{ state: { index, routes }, descriptors, insets: { top: 0, bottom: 0, left: 0, right: 0 }, emitter: { emit: () => ({ defaultPrevented: false }) }, navigateToTab() {} } as never} />}
       </View>

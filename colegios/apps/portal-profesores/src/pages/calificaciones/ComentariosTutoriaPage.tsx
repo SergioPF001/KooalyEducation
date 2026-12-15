@@ -7,7 +7,6 @@ import {
   EstadoCarga,
   useUrlAvatar,
   type ComentarioDeAlumno,
-  TITULO_PAGINA,
 } from "@kooaly/api";
 import Sidebar from "../../components/layout/Sidebar";
 import TopNavBar from "../../components/layout/TopNavBar";
@@ -17,6 +16,7 @@ import {
   useComentariosTutoria,
   type EstadoGuardado,
 } from "../../datos/tutoria";
+import "./calificaciones.css";
 
 /* ────────────────────────────────────────────────────────────
    Comentarios de tutoría: uno por alumno, para su libreta.
@@ -29,6 +29,11 @@ import {
 
    Quién firma no viaja en la petición: el servidor lo toma del
    token, y la base rechaza la fila si no es el tutor del aula.
+
+   Con el lenguaje del horario y de Actividades: un solo título a
+   la izquierda, la leyenda, una línea gris bajo el avance, una
+   cabecera gris por aula y una tarjeta por alumno —gris mientras
+   falta, celeste cuando ya tiene comentario—.
    ──────────────────────────────────────────────────────────── */
 
 /** Lo que admite la celda de la libreta: dos renglones generosos. */
@@ -90,20 +95,15 @@ export default function ComentariosTutoriaPage() {
         </div>
 
         <main className="flex-1 overflow-y-auto overscroll-contain bg-background pb-20 md:pb-0">
-          <div className="flex w-full max-w-[1024px] flex-col gap-6 px-6 pb-10 pt-8 sm:px-7">
-            {/* ── Encabezado ── */}
-            <div className="flex flex-col gap-2">
-              <Link
-                to="/calificaciones"
-                className="mb-1 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <ArrowLeft size={16} strokeWidth={2} />
+          <div className="tutoria-pagina">
+            {/* ── Encabezado, como el de «Tu Horario» ── */}
+            <div className="calificaciones-encabezado">
+              <Link to="/calificaciones" className="calificaciones-volver">
+                <ArrowLeft size={14} strokeWidth={2} />
                 Volver a Calificaciones
               </Link>
-              <h1 className={TITULO_PAGINA}>
-                Comentarios de tutoría
-              </h1>
-              <p className="max-w-[720px] text-base font-medium leading-6 text-on-surface-variant">
+              <h1>Comentarios de tutoría</h1>
+              <p>
                 {comentarios ? (
                   <>
                     La retroalimentación de cada alumno para su libreta del{" "}
@@ -116,74 +116,103 @@ export default function ComentariosTutoriaPage() {
                   "La retroalimentación de cada alumno para su libreta."
                 )}
               </p>
+              <div className="calificaciones-leyenda" aria-label="Estado de cada comentario">
+                <span><i className="calificaciones-punto-escrito" aria-hidden />Escrito</span>
+                <span><i className="calificaciones-punto-vacio" aria-hidden />Sin escribir</span>
+              </div>
             </div>
 
-            <EstadoCarga cargando={false} error={error} recargar={recargar} que="los comentarios" />
-
-            {cargando && !comentarios ? (
-              <ListaEsqueleto />
-            ) : comentarios ? (
-              <>
-                {/* ── Avance y búsqueda ── */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="h-1.5 w-40 overflow-hidden rounded-full bg-surface-container">
-                      <span
-                        className={`block h-full rounded-full transition-[width] duration-500 ${
-                          total > 0 && hechos >= total ? "bg-success" : "bg-primary"
-                        }`}
-                        style={{ width: `${total ? (hechos / total) * 100 : 0}%` }}
-                      />
+            {/* ── Avance a la izquierda; búsqueda y avisos a la derecha ── */}
+            <div className="calificaciones-barra">
+              <div className="calificaciones-avance">
+                {comentarios ? (
+                  <>
+                    <span
+                      role="progressbar"
+                      aria-label="Comentarios escritos"
+                      aria-valuemin={0}
+                      aria-valuemax={total}
+                      aria-valuenow={hechos}
+                      className="calificaciones-progreso"
+                    >
+                      <span style={{ width: `${total ? (hechos / total) * 100 : 0}%` }} />
                     </span>
-                    <span className="text-[13px] font-semibold text-on-surface-variant">
-                      {hechos} de {total} escritos
+                    <span>
+                      <strong>{hechos} de {total}</strong> escritos
                     </span>
-                  </div>
-                  {total > 6 && (
-                    <label className="flex h-9 w-[260px] items-center gap-2 rounded-[7px] border border-outline-variant bg-surface px-3 focus-within:border-primary">
-                      <Search size={15} strokeWidth={2} className="text-on-surface-variant" />
-                      <input
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                        placeholder="Buscar alumno"
-                        className="min-w-0 flex-1 bg-transparent text-[13px] text-on-surface outline-none placeholder:text-on-surface-variant"
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {!comentarios.abierta && (
-                  <p className="flex items-center gap-2 rounded-xl bg-surface-container-low px-4 py-3 text-[13px] font-medium text-on-surface-variant">
-                    <Lock size={15} strokeWidth={2.25} />
-                    Solo lectura: los comentarios se escriben en los siete días previos al cierre
-                    del periodo.
-                  </p>
+                  </>
+                ) : (
+                  <Esqueleto className="h-1.5 w-[180px] rounded-full" />
                 )}
+              </div>
+              <div className="calificaciones-barra-derecha">
+                {comentarios && !comentarios.abierta && (
+                  <span className="calificaciones-nota">
+                    <Lock size={13} strokeWidth={2} aria-hidden />
+                    Solo lectura: se escriben en los siete días previos al cierre del periodo
+                  </span>
+                )}
+                {total > 6 && (
+                  <label className="calificaciones-buscar">
+                    <Search size={14} strokeWidth={2} aria-hidden />
+                    <input
+                      value={busqueda}
+                      onChange={(e) => setBusqueda(e.target.value)}
+                      placeholder="Buscar alumno"
+                      aria-label="Buscar alumno"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
 
-                {comentarios.aulas.map((aula) => (
-                  <section key={aula.id} className="flex flex-col gap-6">
-                    {comentarios.aulas.length > 1 && (
-                      <h2 className="text-[15px] font-bold text-on-surface">{aula.nombre}</h2>
-                    )}
-                    {aula.alumnos.length === 0 ? (
-                      <p className="text-[13px] font-medium text-on-surface-variant">
-                        {aula.nombre} todavía no tiene alumnos matriculados.
-                      </p>
-                    ) : (
-                      aula.alumnos.filter(coincide).map((alumno) => (
-                        <TarjetaComentario
-                          key={alumno.alumnoId}
-                          alumno={alumno}
-                          periodoId={comentarios.periodo.id}
-                          editable={comentarios.abierta}
-                          onInformar={informar}
-                        />
-                      ))
-                    )}
-                  </section>
-                ))}
-              </>
-            ) : null}
+            {error && (
+              <div className="pt-4">
+                <EstadoCarga cargando={false} error={error} recargar={recargar} que="los comentarios" />
+              </div>
+            )}
+
+            <div className="calificaciones-cuerpo">
+              {cargando && !comentarios ? (
+                <ListaEsqueleto />
+              ) : comentarios ? (
+                comentarios.aulas.map((aula) => {
+                  const visibles = aula.alumnos.filter(coincide);
+                  const escritosAula = aula.alumnos.filter(
+                    (a) => escritos[a.alumnoId] ?? a.comentario.trim() !== "",
+                  ).length;
+                  return (
+                    <section key={aula.id} className="tutoria-aula" aria-labelledby={`aula-${aula.id}`}>
+                      <h2 id={`aula-${aula.id}`}>
+                        <span>{aula.nombre}</span>
+                        <small>
+                          {escritosAula} de {aula.alumnos.length}
+                        </small>
+                      </h2>
+                      {aula.alumnos.length === 0 ? (
+                        <p className="tutoria-vacia">
+                          {aula.nombre} todavía no tiene alumnos matriculados.
+                        </p>
+                      ) : visibles.length === 0 ? (
+                        <p className="tutoria-vacia">Ningún alumno coincide con «{busqueda.trim()}».</p>
+                      ) : (
+                        <div className="tutoria-tarjetas">
+                          {visibles.map((alumno) => (
+                            <TarjetaComentario
+                              key={alumno.alumnoId}
+                              alumno={alumno}
+                              periodoId={comentarios.periodo.id}
+                              editable={comentarios.abierta}
+                              onInformar={informar}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })
+              ) : null}
+            </div>
           </div>
         </main>
       </div>
@@ -218,52 +247,47 @@ function TarjetaComentario({
     onInformar(alumno.alumnoId, texto.trim() !== "", pendiente);
   }, [onInformar, alumno.alumnoId, texto, pendiente]);
 
-  /* Sin tarjeta: el campo de escritura ya marca dónde va cada alumno, y una
-     caja alrededor solo sumaba un borde más sobre el fondo. */
+  /* Una tarjeta pastel por alumno, como una clase del horario: gris mientras
+     falta su comentario y celeste en cuanto tiene algo escrito. */
+  const escrito = texto.trim() !== "";
   return (
-    <article className="flex gap-4">
-      <RetratoAlumno alumno={alumno} />
-
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="min-w-0 truncate text-[14px] font-semibold text-on-surface">
+    <article className={`tutoria-tarjeta${escrito ? " tutoria-tarjeta--escrito" : ""}`}>
+      <div className="tutoria-tarjeta-cabecera">
+        <RetratoAlumno alumno={alumno} />
+        <span className="tutoria-tarjeta-nombre">
+          <strong title={`${alumno.apellidos}, ${alumno.nombres}`}>
             {alumno.apellidos}, {alumno.nombres}
-            <span className="ml-2 text-[11px] font-medium text-on-surface-variant">
-              {alumno.codigo}
-            </span>
-          </p>
-          <Estado estado={estado} alReintentar={guardarYa} />
-        </div>
-
-        {editable ? (
-          <textarea
-            value={texto}
-            maxLength={MAXIMO}
-            rows={3}
-            onChange={(e) => cambiar(e.target.value)}
-            onBlur={guardarYa}
-            placeholder={`Cómo le fue a ${alumno.nombres} este periodo: logros, actitud y qué reforzar.`}
-            aria-label={`Comentario para ${alumno.nombres} ${alumno.apellidos}`}
-            className="w-full resize-none rounded-[10px] border border-outline-variant bg-surface px-3 py-2.5 text-[13px] leading-5 text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary dark:bg-surface-container-lowest"
-          />
-        ) : (
-          <p className="whitespace-pre-wrap text-[13px] leading-5 text-on-surface">
-            {texto || (
-              <span className="text-on-surface-variant">Sin comentario.</span>
-            )}
-          </p>
-        )}
-
-        {editable && (
-          <p
-            className={`self-end text-[11px] font-medium ${
-              texto.length > MAXIMO - 40 ? "text-warning" : "text-on-surface-variant"
-            }`}
-          >
-            {texto.length}/{MAXIMO}
-          </p>
-        )}
+          </strong>
+          <span>{alumno.codigo}</span>
+        </span>
+        <Estado estado={estado} alReintentar={guardarYa} />
       </div>
+
+      {editable ? (
+        <textarea
+          value={texto}
+          maxLength={MAXIMO}
+          rows={3}
+          onChange={(e) => cambiar(e.target.value)}
+          onBlur={guardarYa}
+          placeholder={`Cómo le fue a ${alumno.nombres} este periodo: logros, actitud y qué reforzar.`}
+          aria-label={`Comentario para ${alumno.nombres} ${alumno.apellidos}`}
+        />
+      ) : (
+        <p className="tutoria-tarjeta-texto">
+          {texto || <span className="text-on-surface-variant">Sin comentario.</span>}
+        </p>
+      )}
+
+      {editable && (
+        <span
+          className={`tutoria-tarjeta-contador${
+            texto.length > MAXIMO - 40 ? " tutoria-tarjeta-contador--limite" : ""
+          }`}
+        >
+          {texto.length}/{MAXIMO}
+        </span>
+      )}
     </article>
   );
 }
@@ -281,9 +305,9 @@ function RetratoAlumno({ alumno }: { alumno: ComentarioDeAlumno }) {
       <img
         src={foto}
         alt=""
-        width={36}
-        height={36}
-        className="h-9 w-9 shrink-0 rounded-full object-cover"
+        width={32}
+        height={32}
+        className="h-8 w-8 shrink-0 rounded-full object-cover"
       />
     );
   }
@@ -291,7 +315,7 @@ function RetratoAlumno({ alumno }: { alumno: ComentarioDeAlumno }) {
   return (
     <span
       aria-hidden
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[11px] font-bold text-white ${banda}`}
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-[11px] font-bold text-white ${banda}`}
     >
       {`${alumno.nombres[0] ?? ""}${alumno.apellidos[0] ?? ""}`.toUpperCase()}
     </span>
@@ -340,17 +364,13 @@ function Estado({ estado, alReintentar }: { estado: EstadoGuardado; alReintentar
 
 function ListaEsqueleto() {
   return (
-    <div aria-busy className="flex flex-col gap-6">
-      <Esqueleto className="h-4 w-56 rounded-full" />
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="flex gap-4">
-          <Esqueleto className="h-9 w-9 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Esqueleto className="h-4 w-48" />
-            <Esqueleto className="h-[76px] w-full rounded-[10px]" />
-          </div>
-        </div>
-      ))}
+    <div aria-busy className="tutoria-aula">
+      <Esqueleto className="mb-3 h-11 w-full rounded-[8px]" />
+      <div className="tutoria-tarjetas">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Esqueleto key={i} className="h-[150px] w-full rounded-[8px]" />
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
 import {
   DataSource,
   type EntityManager,
@@ -50,6 +51,34 @@ export class UnidadDeTrabajo {
    */
   get gestor(): EntityManager {
     return almacen.getStore() ?? this.dataSource.manager;
+  }
+
+  /**
+   * Corre `fn` sin que un fallo suyo arrastre a la transacción en curso.
+   *
+   * Dentro de una transacción, un error de Postgres la deja abortada: todo lo
+   * que venga después se rechaza hasta el final, aunque quien llamó haya
+   * atrapado el error. Es lo que dejaba la bandeja de salida reintentando el
+   * mismo evento cada dos segundos: el manejador de tableros atrapaba su fallo,
+   * pero el `UPDATE` que marca el evento como publicado ya no podía correr.
+   * Con un punto de guardado, el fallo se deshace solo hasta ahí, la
+   * transacción sigue viva y el error se relanza para quien quiera atraparlo.
+   * Fuera de una transacción no hace falta y corre tal cual.
+   */
+  async aislarFallo<T>(fn: () => Promise<T>): Promise<T> {
+    const gestor = almacen.getStore();
+    if (!gestor) return fn();
+
+    const punto = `sp_${randomUUID().replace(/-/g, '')}`;
+    await gestor.query(`SAVEPOINT ${punto}`);
+    try {
+      const resultado = await fn();
+      await gestor.query(`RELEASE SAVEPOINT ${punto}`);
+      return resultado;
+    } catch (error) {
+      await gestor.query(`ROLLBACK TO SAVEPOINT ${punto}`);
+      throw error;
+    }
   }
 
   /** True si estamos dentro de una transacción; útil para aserciones. */

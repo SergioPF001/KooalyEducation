@@ -1,6 +1,6 @@
 import AccountMenu from './AccountMenu'
 import { NavLink } from 'react-router-dom'
-import { FolderGit2, Grid2x2, GraduationCap, User, UserStar, type LucideIcon } from 'lucide-react'
+import { FolderGit2, Grid2x2, GraduationCap, UsersRound, WalletCards, type LucideIcon } from 'lucide-react'
 import { useAccesoPanel } from '../../acceso'
 
 /** Subconjunto del rail: en móvil solo entran las secciones más usadas. */
@@ -8,8 +8,10 @@ const mobileItems: { to: string; icon: LucideIcon; label: string }[] = [
   { to: '/home', icon: FolderGit2, label: 'Inicio' },
   { to: '/aulas', icon: Grid2x2, label: 'Aulas' },
   { to: '/cursos', icon: GraduationCap, label: 'Cursos' },
-  { to: '/alumnos', icon: User, label: 'Alumnos' },
-  { to: '/profesores', icon: UserStar, label: 'Docentes' },
+  /* Antes «Alumnos» y «Docentes», que llevaban a pantallas «en desarrollo»:
+     las cuentas de cada rol viven en Cuentas. */
+  { to: '/cuentas', icon: UsersRound, label: 'Cuentas' },
+  { to: '/pagos', icon: WalletCards, label: 'Pagos' },
 ]
 
 export default function MobileNav() {

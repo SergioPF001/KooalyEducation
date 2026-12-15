@@ -4,7 +4,12 @@ import type { Request } from 'express';
 import { NoAutorizado, SinPermiso } from '../common/errores/errores-dominio';
 import { completarActor } from '../common/contexto/contexto-peticion';
 import { ServicioSesionSegura } from './servicio-sesion-segura';
-import { CLAVE_PERMISOS, CLAVE_PUBLICO, CLAVE_ROLES } from './decoradores';
+import {
+  CLAVE_PERMISOS,
+  CLAVE_PERSONAL,
+  CLAVE_PUBLICO,
+  CLAVE_ROLES,
+} from './decoradores';
 import type { Actor } from './actor';
 
 /** Lo que va firmado dentro del token de acceso. */
@@ -80,6 +85,7 @@ export class GuardiaAutenticacion implements CanActivate {
     /* De aquí lo toman `creado_por` y la auditoría, que no reciben la petición. */
     completarActor(actor.usuarioId, actor.institucionId);
 
+    this.exigirPersonal(contexto, actor);
     this.exigirRoles(contexto, actor);
     this.exigirPermisos(contexto, actor);
 
@@ -97,6 +103,18 @@ export class GuardiaAutenticacion implements CanActivate {
     const cabecera = peticion.headers.authorization;
     if (!cabecera?.startsWith('Bearer ')) return null;
     return cabecera.slice(7).trim() || null;
+  }
+
+  private exigirPersonal(contexto: ExecutionContext, actor: Actor): void {
+    const soloPersonal = this.reflector.getAllAndOverride<boolean>(
+      CLAVE_PERSONAL,
+      [contexto.getHandler(), contexto.getClass()],
+    );
+    if (!soloPersonal) return;
+
+    if (!actor.roles.some((r) => r !== 'alumno' && r !== 'apoderado')) {
+      throw new SinPermiso('Tu rol no permite esta acción');
+    }
   }
 
   private exigirRoles(contexto: ExecutionContext, actor: Actor): void {

@@ -83,23 +83,10 @@ export const esReciente = (a: Actividad, ahora: Date = new Date()) => {
 export const esDestacada = (a: Actividad, ahora: Date = new Date()) =>
   a.estado === "Por vencer" || (a.estado === "Pendiente" && esReciente(a, ahora));
 
-/** Días que una actividad sin entregar sigue en el panel de inicio tras cerrar. */
-export const DIAS_SIN_ENTREGAR_EN_PANEL = 7;
-
-/**
- * El panel «Actividades semanales» deja de recordar lo que cerró sin
- * entregarse hace una semana o más: ya no es de esta semana y solo lo
- * llenaría. En la página de tareas sigue apareciendo en «Sin entregar».
- */
-export const sigueEnPanelSemanal = (a: Actividad, ahora: Date = new Date()) =>
-  a.estado !== "Sin entregar" ||
-  !(-horasPara(a.vence, ahora) >= DIAS_SIN_ENTREGAR_EN_PANEL * 24);
-
 /**
  * Prioridad con la que se lee la lista: primero lo que hay que hacer ya.
  *
- * El orden lo pide el panel de inicio y lo comparte la página de tareas, para
- * que la misma actividad no aparezca en un puesto distinto según la pantalla.
+ * El orden lo pide la página de tareas, el mismo en todas sus pestañas.
  * Lo ya cerrado va detrás de lo accionable —no se puede hacer nada con ello— y
  * lo entregado, al final: es lo único que no reclama al alumno.
  */

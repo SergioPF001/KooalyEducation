@@ -92,6 +92,21 @@ export default function CursoDetallePage() {
     [propio],
     { temas: ['actividades', 'calificacion'] },
   )
+  /* Cómo va el hijo en cada actividad —si entregó, si ya tiene nota—, para la
+     etiqueta de su tarjeta. Una sola consulta para todo el curso, no una por
+     tarjeta. Si falla, las etiquetas se quedan con lo que dicen las fechas. */
+  const seguimiento = useConsulta(
+    senal =>
+      propio && selectedChildId
+        ? api.notasPorActividad(selectedChildId, propio, senal)
+        : Promise.resolve([]),
+    [propio, selectedChildId],
+    { temas: ['actividades', 'entregas', 'calificacion'] },
+  )
+  const seguimientoPorActividad = useMemo(
+    () => new Map((seguimiento.datos ?? []).map(n => [n.actividadId, n])),
+    [seguimiento.datos],
+  )
   const anuncios = useConsulta(
     senal => (propio ? api.resumenDeAnuncios(propio, senal) : Promise.resolve([])),
     [propio],
@@ -153,9 +168,10 @@ export default function CursoDetallePage() {
   )
 
   const releyendo = useRefrescoVisible(
-    temario.refrescando || actividades.refrescando || anuncios.refrescando,
+    temario.refrescando || actividades.refrescando || anuncios.refrescando || seguimiento.refrescando,
   )
-  const cargandoContenido = temario.cargando || actividades.cargando || anuncios.cargando
+  const cargandoContenido =
+    temario.cargando || actividades.cargando || anuncios.cargando || seguimiento.cargando
   const error = errorCursos ?? temario.error ?? actividades.error ?? anuncios.error
 
   const resumen = useMemo(
@@ -274,6 +290,8 @@ export default function CursoDetallePage() {
                     filtro={filtro}
                     temario={temario.datos ?? []}
                     actividades={actividades.datos ?? []}
+                    seguimiento={seguimientoPorActividad}
+                    ahora={ahora}
                     anuncios={anuncios.datos ?? []}
                     seleccion={seleccionActual}
                     onSeleccionar={seleccionar}
@@ -327,6 +345,8 @@ function PlanDelCurso({
   filtro,
   temario,
   actividades,
+  seguimiento,
+  ahora,
   anuncios,
   seleccion,
   onSeleccionar,
@@ -336,6 +356,8 @@ function PlanDelCurso({
   filtro: Filtro
   temario: Awaited<ReturnType<typeof api.temario>>
   actividades: Awaited<ReturnType<typeof api.resumenDeActividades>>
+  seguimiento: Map<string, SeguimientoActividad>
+  ahora: Date
   anuncios: Awaited<ReturnType<typeof api.resumenDeAnuncios>>
   seleccion: Seleccion | null
   onSeleccionar: (siguiente: Seleccion) => void
@@ -407,6 +429,7 @@ function PlanDelCurso({
         key={item.actividad.id}
         tipo={item.tipo}
         actividad={item.actividad}
+        estado={estadoDeActividad(item.actividad, seguimiento.get(item.actividad.id), ahora)}
         activa={seleccion?.id === item.actividad.id}
         onClick={() =>
           onSeleccionar({
@@ -602,20 +625,54 @@ function AnilloAvance({ valor }: { valor: number }) {
   )
 }
 
+type SeguimientoActividad = Awaited<ReturnType<typeof api.notasPorActividad>>[number]
+
+type EstadoActividad = 'No habilitada' | 'Sin entregar' | 'Pendiente' | 'Entregada' | 'Corregida'
+
+/**
+ * Cómo va el hijo en una actividad, con la misma regla y las mismas palabras
+ * que ve el alumno en su curso (portal-alumnos, `aEntrega` en datos/curso.ts):
+ * primero lo que ya hizo —corregida, entregada—, después lo que dicen las
+ * fechas —todavía no abre, ya cerró sin entrega, o sigue abierta—.
+ */
+function estadoDeActividad(
+  actividad: Awaited<ReturnType<typeof api.resumenDeActividades>>[number],
+  seguimiento: SeguimientoActividad | undefined,
+  ahora: Date,
+): EstadoActividad {
+  if (seguimiento && (seguimiento.nota !== null || seguimiento.estado === 'corregida')) return 'Corregida'
+  if (seguimiento && (seguimiento.estado === 'entregada' || seguimiento.estado === 'tarde')) return 'Entregada'
+  if (actividad.abreEn && new Date(actividad.abreEn) > ahora) return 'No habilitada'
+  if (actividad.cierraEn && new Date(actividad.cierraEn) < ahora) return 'Sin entregar'
+  return 'Pendiente'
+}
+
+/* Un tono por estado, el mismo del portal del alumno: gris apagado si aún no
+   se habilita, rojo si venció sin entregar, gris normal si está por entregar,
+   ámbar mientras se revisa y verde ya corregida. */
+const TONO_ESTADO: Record<EstadoActividad, string> = {
+  'No habilitada': 'bg-surface-container text-on-surface-variant',
+  'Sin entregar': 'bg-error-container text-on-error-container',
+  Pendiente: 'bg-surface-container text-on-surface',
+  Entregada: 'bg-warning-container text-on-warning-container',
+  Corregida: 'bg-success-container text-on-success-container',
+}
+
 function TarjetaActividadPadre({
   actividad,
   tipo,
+  estado,
   activa,
   onClick,
 }: {
   actividad: Awaited<ReturnType<typeof api.resumenDeActividades>>[number]
   tipo: 'tarea' | 'evaluacion'
+  estado: EstadoActividad
   activa: boolean
   onClick: () => void
 }) {
   const esEvaluacion = tipo === 'evaluacion'
   const Icono = esEvaluacion ? ClipboardCheck : FileText
-  const estado = 'Pendiente'
   return (
     <button
       type="button"
@@ -631,7 +688,7 @@ function TarjetaActividadPadre({
           <Icono size={17} strokeWidth={1.24} className="shrink-0 text-on-surface-variant" />
           <span className="truncate text-sm font-bold leading-[21px] text-on-surface">{actividad.titulo}</span>
         </span>
-        <span className="shrink-0 rounded-full bg-surface-container px-3 py-1 text-xs font-semibold leading-3 text-on-surface">{estado}</span>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold leading-3 ${TONO_ESTADO[estado]}`}>{estado}</span>
       </div>
       <div aria-hidden className="h-px w-full bg-outline-variant" />
       <div className="flex w-full items-center gap-2">

@@ -109,7 +109,14 @@ export class OtpService {
       throw new DependenciaCaida('Redis', error);
     }
 
-    if (resultado === 1) return;
+    if (resultado === 1) {
+      /* La espera entre envíos protege a un código pendiente; uno ya usado no
+         lo está. Si se queda, quien entra con su clave provisional y la cambia
+         —lo que cierra su sesión— no puede volver a entrar hasta que pase el
+         minuto del primer código. El tope por hora sigue contando igual. */
+      await this.eliminarSilencioso(`${this.clave(proposito, sujeto)}:reenvio`);
+      return;
+    }
     if (resultado === 2) {
       throw new ReglaViolada('El código es incorrecto. Solicita uno nuevo.');
     }

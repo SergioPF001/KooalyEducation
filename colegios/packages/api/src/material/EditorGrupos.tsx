@@ -1,4 +1,5 @@
 import { Crown, Plus, Trash2 } from 'lucide-react'
+import { MenuOpciones } from '../selectores/MenuOpciones'
 import type { AlumnoParaGrupo, GrupoTarea } from '../tipos'
 
 /** Los alumnos sin equipo se asignan una sola vez; la corona identifica al líder. */
@@ -39,12 +40,23 @@ export function EditorGrupos({ alumnos, grupos, onCambio }: {
           }))} className="text-error"><Trash2 size={16} /></button>
         </div>)}
       </div>
-      <select aria-label={`Añadir alumno a ${grupo.nombre}`} value="" disabled={!disponibles.length}
-        onChange={e => modificar(grupo.id, g => ({ ...g, alumnoIds: [...g.alumnoIds, e.target.value], liderAlumnoId: g.liderAlumnoId || e.target.value }))}
-        className="mt-3 w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface">
-        <option value="">{disponibles.length ? 'Añadir alumno…' : 'Todos los alumnos están asignados'}</option>
-        {disponibles.map(a => <option key={a.alumnoId} value={a.alumnoId}>{a.apellidos}, {a.nombres}</option>)}
-      </select>
+      {/* El menú propio de los portales en lugar del `select` nativo, que no
+          sigue el tema y abre un panel del sistema. */}
+      {disponibles.length ? (
+        <MenuOpciones
+          valor=""
+          opciones={disponibles.map(a => ({ valor: a.alumnoId, etiqueta: `${a.apellidos}, ${a.nombres}` }))}
+          onCambio={id => modificar(grupo.id, g => ({ ...g, alumnoIds: [...g.alumnoIds, id], liderAlumnoId: g.liderAlumnoId || id }))}
+          etiqueta={`Añadir alumno a ${grupo.nombre}`}
+          rotulo="Añadir alumno…"
+          anchoPanel={280}
+          claseBoton="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-left text-sm text-on-surface outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary"
+        />
+      ) : (
+        <p className="mt-3 rounded-lg border border-dashed border-outline-variant px-3 py-2 text-sm text-on-surface-variant">
+          Todos los alumnos están asignados
+        </p>
+      )}
     </div>)}
     <button type="button" onClick={() => onCambio([...grupos, { id: `grupo-${Date.now()}-${grupos.length}`, nombre: `Grupo ${grupos.length + 1}`, liderAlumnoId: '', alumnoIds: [] }])}
       className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-primary px-3 py-2 text-sm font-semibold text-primary">

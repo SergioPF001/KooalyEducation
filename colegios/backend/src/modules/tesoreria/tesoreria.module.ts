@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { colasActivas } from '../../shared/colas/colas.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   Beca,
@@ -13,6 +14,10 @@ import {
 import { TesoreriaService } from './application/tesoreria.service';
 import { ReciboPdfService } from './application/recibo-pdf.service';
 import { CronogramaManejador } from './application/cronograma.manejador';
+import {
+  ProgramadorVencimientos,
+  TrabajadorVencimientos,
+} from './application/programador-vencimientos';
 import { TesoreriaController } from './interface/tesoreria.controller';
 import { CobrosEnLineaController } from './interface/cobros-en-linea.controller';
 import { AjustesCobroService } from './application/ajustes-cobro.service';
@@ -50,6 +55,10 @@ import { ArchivosModule } from '../archivos/archivos.module';
     AjustesCobroService,
     IzipayService,
     SecretosService,
+    ProgramadorVencimientos,
+    /* El trabajador de la cola solo existe si hay colas: sin ellas,
+       `ProgramadorVencimientos` corre el marcado con un temporizador. */
+    ...(colasActivas() ? [TrabajadorVencimientos] : []),
   ],
   exports: [TesoreriaService],
 })

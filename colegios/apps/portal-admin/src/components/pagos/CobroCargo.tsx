@@ -30,6 +30,18 @@ const DESTINOS = [
 
 type Destino = (typeof DESTINOS)[number]['id']
 
+/**
+ * El plazo que se propone: fin de mes o, si quedan menos de cinco días, fin
+ * del siguiente. Era una fecha fija del calendario, que una vez pasada hacía
+ * nacer vencido cada cargo en el que nadie la cambiara.
+ */
+function plazoSugerido(hoy = new Date()): string {
+  const finDe = (mes: number) => new Date(hoy.getFullYear(), hoy.getMonth() + mes + 1, 0)
+  const fin = finDe(0).getDate() - hoy.getDate() < 5 ? finDe(1) : finDe(0)
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${fin.getFullYear()}-${dos(fin.getMonth() + 1)}-${dos(fin.getDate())}`
+}
+
 export default function CobroCargo({
   alumno,
   onAsignado,
@@ -48,7 +60,7 @@ export default function CobroCargo({
   const [origen, setOrigen] = useState(OTRO)
   const [concepto, setConcepto] = useState('')
   const [monto, setMonto] = useState('')
-  const [vence, setVence] = useState('2026-08-31')
+  const [vence, setVence] = useState(() => plazoSugerido())
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState('')
 

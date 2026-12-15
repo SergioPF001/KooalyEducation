@@ -388,6 +388,7 @@ export class ProgramacionService {
           'La hora de fin tiene que ser posterior a la de inicio',
         );
       }
+      await this.exigirFranjaLibre(gestor, bloque, bloque.id);
 
       await repo.save(bloque);
 
@@ -473,6 +474,13 @@ export class ProgramacionService {
       bloque.modalidad = datos.modalidad ?? 'presencial';
       bloque.ambiente = datos.ambiente ?? null;
 
+      if (bloque.horaFin <= bloque.horaInicio) {
+        throw new ReglaViolada(
+          'La hora de fin tiene que ser posterior a la de inicio',
+        );
+      }
+      await this.exigirFranjaLibre(gestor, bloque, null);
+
       await gestor.getRepository(BloqueHorario).save(bloque);
 
       await this.cache.invalidar('horario.modificado', { aula: datos.aulaId });
@@ -487,6 +495,55 @@ export class ProgramacionService {
 
       return bloque;
     });
+  }
+
+  /**
+   * Que el aula no tenga ya otro bloque en esa franja.
+   *
+   * La base solo impedía que un docente o un ambiente estuvieran en dos sitios
+   * a la vez; dos bloques de la misma sección cruzados —una clase encima de
+   * otra, o encima del receso— pasaban. El editor ya lo evita en el
+   * navegador; esto cubre a dos personas editando a la vez o una pantalla
+   * desactualizada.
+   *
+   * Sigue la convención del editor: recesos y almuerzos valen para toda la
+   * semana (se guardan en un solo día), así que una clase choca con una pausa
+   * de cualquier día. Dos clases, o dos pausas, solo chocan el mismo día. El
+   * cerrojo por aula serializa las altas simultáneas, que si no se verían
+   * libres una a la otra.
+   */
+  private async exigirFranjaLibre(
+    gestor: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
+    bloque: Pick<
+      BloqueHorario,
+      'aulaId' | 'diaSemana' | 'horaInicio' | 'horaFin' | 'tipo'
+    >,
+    excluirId: string | null,
+  ): Promise<void> {
+    await gestor.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `horario:aula:${bloque.aulaId}`,
+    ]);
+    const cruces = (await gestor.query(
+      `SELECT 1 FROM bloques_horario
+        WHERE aula_id = $1
+          AND eliminado_en IS NULL
+          AND ($6::uuid IS NULL OR id <> $6::uuid)
+          AND hora_inicio < $4::time
+          AND hora_fin > $3::time
+          AND (dia_semana = $2 OR (tipo <> 'clase') <> ($5::text <> 'clase'))
+        LIMIT 1`,
+      [
+        bloque.aulaId,
+        bloque.diaSemana,
+        bloque.horaInicio,
+        bloque.horaFin,
+        bloque.tipo,
+        excluirId,
+      ],
+    )) as unknown[];
+    if (cruces.length > 0) {
+      throw new Conflicto('Ese horario se cruza con otro bloque del aula');
+    }
   }
 
   /**

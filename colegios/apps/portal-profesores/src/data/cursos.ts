@@ -32,9 +32,5 @@ export type Curso = {
 /** Ruta canónica de un curso: el temario es su portada dentro del portal. */
 export const rutaCurso = (id: string) => `/clases/${id}/material`
 
-/** El temario del curso ya parado en una tarea o evaluación suya. */
-export const rutaActividadEnCurso = (cursoId: string, actividadId: string) =>
-  `${rutaCurso(cursoId)}?actividad=${encodeURIComponent(actividadId)}`
-
 /** Un curso se da por terminado cuando su avance llega al 100 %. */
 export const estaFinalizado = (curso: Curso) => curso.progreso >= 100

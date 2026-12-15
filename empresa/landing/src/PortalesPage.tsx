@@ -13,7 +13,7 @@ function AdminPortalPreview() {
     <img className="portals-device-photo" src="/portales-tablet.png" alt="" aria-hidden="true" />
     <div className="portals-admin-screen" aria-hidden="true">
       <div className="portals-admin-capture">
-        <img className="portals-admin-capture-image" src="/portales-admin-oficial.png" alt="" />
+        <img className="portals-admin-capture-image" src="/portales-admin-oficial.png?v=20261213-logo-completo" alt="" />
       </div>
     </div>
   </div>

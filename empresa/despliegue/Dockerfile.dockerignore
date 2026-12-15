@@ -1,0 +1,18 @@
+# Solo entra lo que el Dockerfile copia. Ningún .env llega a la imagen.
+**
+!package.json
+!package-lock.json
+!colegios/*/package.json
+!colegios/*/*/package.json
+!colegios/packages/api/**
+!colegios/apps/portal-alumnos/**
+!empresa/api/**
+!empresa/web/**
+!empresa/landing/**
+!empresa/despliegue/web/**
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+**/*.tsbuildinfo

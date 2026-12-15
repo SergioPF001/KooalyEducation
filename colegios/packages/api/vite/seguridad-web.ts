@@ -46,7 +46,9 @@ export function seguridadWeb(): Plugin {
         // 3DS de tarjetas y videos educativos tienen orígenes HTTPS variables;
         // sus scripts quedan aislados en el iframe, nunca autorizados en el portal.
         "frame-src 'self' blob: https:",
-        `connect-src 'self' blob: ${origenApi} ${origenSocket} https://*.micuentaweb.pe${desarrollo ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
+        // `data:`: el generador de libretas carga de ahí su motor de maquetado,
+        // incrustado en el propio paquete; no sale nada del navegador.
+        `connect-src 'self' blob: data: ${origenApi} ${origenSocket} https://*.micuentaweb.pe${desarrollo ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
       ].join('; ')
     },
     configureServer(server) {

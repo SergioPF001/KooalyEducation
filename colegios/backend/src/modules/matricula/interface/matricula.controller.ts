@@ -14,6 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ActorActual,
   Permisos,
+  Personal,
 } from '../../../shared/autorizacion/decoradores';
 import type { Actor } from '../../../shared/autorizacion/actor';
 import { AlcanceService } from '../../../shared/autorizacion/alcance.service';
@@ -38,6 +39,7 @@ export class MatriculaController {
   ) {}
 
   @Get('aulas')
+  @Personal()
   @ApiOperation({ summary: 'Aulas del año en curso con su ocupación' })
   async aulas(
     @ActorActual() actor: Actor,

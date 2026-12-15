@@ -213,7 +213,19 @@ export class ComentariosTutoriaService {
       return await this.uow.ejecutar(async (gestor) => {
         /* A partir de acá la sesión es la del rol sin privilegios, con el
            usuario del token: la política de RLS se aplica sí o sí. */
-        await gestor.query(`SET LOCAL ROLE ${ROL_ESCRITURA}`);
+        /* El mismo código 42501 que marca una fila rechazada por la política
+           sale también si el rol de la app no puede asumir este: sin
+           separarlo, un fallo de configuración se le mostraba al tutor como
+           «solo el tutor del aula puede escribir». Así llega como error
+           interno, con el arreglo en el registro. */
+        await gestor
+          .query(`SET LOCAL ROLE ${ROL_ESCRITURA}`)
+          .catch((problema: unknown) => {
+            throw new Error(
+              `El rol de la aplicación no puede asumir «${ROL_ESCRITURA}»; ejecuta npm run db:rol-app`,
+              { cause: problema },
+            );
+          });
         await gestor.query(`SELECT set_config('app.usuario_id', $1, true)`, [
           actor.usuarioId,
         ]);

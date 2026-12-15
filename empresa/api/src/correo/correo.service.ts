@@ -31,8 +31,9 @@ export class CorreoService {
 
     if (!this.resend) {
       this.log.log(
+        // El enlace puede traer un token de restablecimiento: en producción no se escribe.
         `[simulado] ${tipo} → ${destinatario}: «${correo.asunto}»` +
-          (correo.boton ? ` · ${correo.boton.url}` : ''),
+          (correo.boton && !this.config.esProduccion ? ` · ${correo.boton.url}` : ''),
       );
     } else {
       try {

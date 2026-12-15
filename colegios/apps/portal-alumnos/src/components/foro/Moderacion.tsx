@@ -105,7 +105,10 @@ export function EtiquetaFijado() {
 }
 
 /**
- * Fondo de un tema fijado: azul pastel, para que destaque sin gritar. En
- * oscuro se rebaja y queda apenas por encima del lienzo.
+ * Fondo de un tema fijado: azul pastel, para que destaque sin gritar, con las
+ * esquinas de abajo casi rectas y una línea fina del mismo azul, más intensa,
+ * que lo cierra por abajo. En oscuro se rebaja y queda apenas por encima del
+ * lienzo.
  */
-export const FONDO_FIJADO = "bg-primary-container dark:bg-primary-container/60";
+export const FONDO_FIJADO =
+  "rounded-t-lg rounded-b-[3px] border-b border-primary/40 bg-primary-container dark:bg-primary-container/60";

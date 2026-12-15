@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Mail, MessageCircle, Phone, StickyNote, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, ClipboardList, FileClock, Mail, MessageCircle, Phone, StickyNote, X } from 'lucide-react'
 import { api, mensajeAmable } from '../../lib/api'
 import { useDatos } from '../../lib/usarDatos'
 import { ESTADO_SOLICITUD, NOMBRE_PLAN, NOMBRE_TIPO, fecha, hace } from '../../lib/formato'
 import type { EstadoSolicitud, Miembro, Plan, ResumenSolicitud, Solicitud } from '../../lib/tipos'
-import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
+import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Metrica, Selector, Tarjeta, Vacio, unir } from '../../components/ui'
 import { Linea } from '../../components/Seguimiento'
 import ResumenDatos from '../../components/ResumenSolicitud'
 
@@ -22,16 +22,23 @@ export function Solicitudes() {
   const [parametros, setParametros] = useSearchParams()
   const filtro = (parametros.get('estado') ?? 'en_revision') as EstadoSolicitud | ''
   const { datos, cargando, error } = useDatos<ResumenSolicitud[]>(filtro ? `/solicitudes?estado=${filtro}` : '/solicitudes')
+  const todas = useDatos<ResumenSolicitud[]>('/solicitudes?estado=todas').datos ?? []
   return (
     <>
       <Encabezado titulo="Solicitudes" descripcion="Instituciones que quieren contratar Kooaly." />
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metrica titulo="Total de solicitudes" valor={todas.length} detalle="Registradas en el sistema" icono={<ClipboardList size={20} />} tono="violeta" />
+        <Metrica titulo="Por revisar" valor={todas.filter(s => s.estado === 'en_revision').length} detalle="Pendientes de evaluación" icono={<FileClock size={20} />} tono="naranja" />
+        <Metrica titulo="Por corregir" valor={todas.filter(s => s.estado === 'observada').length} detalle="Con observaciones enviadas" icono={<MessageCircle size={20} />} tono="azul" />
+        <Metrica titulo="Aprobadas" valor={todas.filter(s => s.estado === 'aprobada').length} detalle="Listas para contratación" icono={<CircleCheck size={20} />} tono="rosa" />
+      </div>
+      <div className="mb-5 flex flex-wrap gap-2" aria-label="Filtrar solicitudes">
         {FILTROS.map(([k, v]) => (
           <button
             key={k}
             type="button"
             onClick={() => setParametros(k === 'en_revision' ? {} : { estado: k || 'todas' })}
-            className={unir('rounded-full px-3.5 py-1.5 text-sm font-medium', filtro === k || (k === '' && parametros.get('estado') === 'todas') ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
+            className={unir('rounded-[8px] px-3.5 py-1.5 text-sm font-medium', filtro === k || (k === '' && parametros.get('estado') === 'todas') ? 'bg-on-surface text-white' : 'border border-outline-variant bg-surface text-text-secondary hover:bg-surface-hover')}
           >
             {v}
           </button>
@@ -43,10 +50,10 @@ export function Solicitudes() {
       ) : !datos?.length ? (
         <Vacio icono={<ClipboardList size={28} strokeWidth={1.75} />} titulo="No hay solicitudes en esta vista" />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-outline-variant bg-surface">
+        <div className="overflow-x-auto rounded-[9px] border border-outline-variant bg-surface">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-outline-variant text-left text-xs text-on-surface-variant">
+              <tr className="border-b border-outline-variant bg-surface-container-low text-left text-xs text-on-surface-variant">
                 <th className="px-5 py-3 font-medium">Institución</th>
                 <th className="px-3 py-3 font-medium">Cliente</th>
                 <th className="px-3 py-3 font-medium">Plan</th>
@@ -151,7 +158,7 @@ export function SolicitudEquipo() {
       {fallo && !accion && <div className="mb-5"><Aviso tono="error">{fallo}</Aviso></div>}
 
       {enRevision && (
-        <div className="mb-6 flex flex-col gap-3 rounded-[20px] border border-outline-variant bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 rounded-[9px] border border-outline-variant bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-text-secondary">
             {s.estado === 'observada' ? 'Devuelta al cliente para que corrija datos. Puedes decidir igual si ya lo conversaron.' : 'Contacta al cliente, acuerda los términos y decide.'}
           </p>

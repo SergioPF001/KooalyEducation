@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BadgePercent,
+  Ban,
   ChevronRight,
   Download,
   FileSpreadsheet,
@@ -22,6 +23,7 @@ import { EstadoCarga, type BecaAsignada, type ConceptoCobrable } from '@kooaly/a
 import { MenuOpciones } from '../ui/explorador'
 import NuevoConceptoForm from './NuevoConceptoForm'
 import NuevaBecaForm, { QuitarBeca } from './NuevaBecaForm'
+import { AnularPago, type PagoPorAnular } from './AnularPago'
 import { NuevoMedioForm, QuitarMedio } from './MedioPagoForm'
 import { useSeccionesTesoreria } from './secciones'
 import { useExportar } from '../exportar/useExportar'
@@ -95,6 +97,8 @@ export default function PanelSecciones() {
   /** La beca asignada que se edita o que se está por quitar. */
   const [becaEditar, setBecaEditar] = useState<BecaAsignada | null>(null)
   const [becaQuitar, setBecaQuitar] = useState<BecaAsignada | null>(null)
+  /** El cobro que se está por anular, a la espera de confirmación. */
+  const [pagoAnular, setPagoAnular] = useState<PagoPorAnular | null>(null)
   const navigate = useNavigate()
 
   const { secciones, panel, catalogo } = useSeccionesTesoreria()
@@ -294,7 +298,20 @@ export default function PanelSecciones() {
                           key={columna.key}
                           className="border-b border-outline-variant/60 px-3 text-xs"
                         >
-                          {columna.tipo === 'acciones' ? (
+                          {columna.tipo === 'acciones' && seccion.id === 'recientes' ? (
+                            <AccionesDePago
+                              anulado={fila.estado === 'Anulado'}
+                              etiqueta={String(fila[columna.key])}
+                              onAnular={() =>
+                                setPagoAnular({
+                                  id: fila.filaId,
+                                  alumno: String(fila.alumno),
+                                  monto: String(fila.monto),
+                                  comprobante: fila.comprobante ? String(fila.comprobante) : null,
+                                })
+                              }
+                            />
+                          ) : columna.tipo === 'acciones' ? (
                             <AccionesDeBeca
                               asignada={panel.becas.find(b => b.id === fila.filaId)}
                               etiqueta={String(fila[columna.key])}
@@ -425,6 +442,15 @@ export default function PanelSecciones() {
           onCerrar={() => setBecaQuitar(null)}
         />
       )}
+
+      {pagoAnular && (
+        <AnularPago
+          key={pagoAnular.id}
+          pago={pagoAnular}
+          onAnulado={recargar}
+          onCerrar={() => setPagoAnular(null)}
+        />
+      )}
     </section>
   )
 }
@@ -460,6 +486,36 @@ function AccionesDeBeca({
           { icono: Pencil, label: 'Editar beca', onClick: () => onEditar(asignada) },
           { icono: Trash2, label: 'Quitar beca', onClick: () => onQuitar(asignada), peligro: true },
         ]}
+      />
+    </span>
+  )
+}
+
+/**
+ * El menú de un cobro reciente: anularlo. Como el de becas, el clic no sube
+ * a la fila, que abre el reporte del alumno. Un cobro ya anulado no lo ofrece.
+ */
+function AccionesDePago({
+  anulado,
+  etiqueta,
+  onAnular,
+}: {
+  anulado: boolean
+  etiqueta: string
+  onAnular: () => void
+}) {
+  if (anulado) return null
+  return (
+    <span
+      className="flex justify-end"
+      onClick={e => e.stopPropagation()}
+      onKeyDown={e => e.stopPropagation()}
+    >
+      <MenuOpciones
+        etiqueta={etiqueta}
+        tamano={14}
+        flotante
+        opciones={[{ icono: Ban, label: 'Anular pago', onClick: onAnular, peligro: true }]}
       />
     </span>
   )

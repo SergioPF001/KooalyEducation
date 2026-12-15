@@ -1,142 +1,178 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BellRing,
   Building2,
+  ChevronRight,
   ClipboardList,
   CreditCard,
   Home,
   LayoutDashboard,
-  LifeBuoy,
   LogOut,
   Menu,
+  PanelLeft,
+  Receipt,
+  Ticket,
   UserRound,
   UsersRound,
   X,
 } from 'lucide-react'
 import { useSesion } from '../lib/sesion'
+import BotonPortal from './BotonPortal'
+import Buscador from './Buscador'
+import Campana from './Campana'
 import { unir } from './ui'
 
 interface Enlace {
   a: string
   texto: string
-  icono: ReactNode
+  icono: typeof Home
   fin?: boolean
 }
 
-const ic = (Icono: typeof Home) => <Icono size={18} strokeWidth={2} className="shrink-0" />
-
-function enlaces(rol: string): { grupo?: string; items: Enlace[] }[] {
+function grupos(rol: string): { titulo: string; items: Enlace[] }[] {
   if (rol === 'cliente') {
     return [
       {
+        titulo: 'Mi espacio',
         items: [
-          { a: '/', texto: 'Mis instituciones', icono: ic(Home), fin: true },
-          { a: '/soporte', texto: 'Soporte', icono: ic(LifeBuoy) },
-          { a: '/cuenta', texto: 'Mi cuenta', icono: ic(UserRound) },
+          { a: '/', texto: 'Resumen', icono: Home, fin: true },
+          { a: '/facturacion', texto: 'Facturación', icono: Receipt },
+          { a: '/soporte', texto: 'Soporte', icono: Ticket },
         ],
       },
+      { titulo: 'Cuenta', items: [{ a: '/cuenta', texto: 'Mi cuenta', icono: UserRound }] },
     ]
   }
   return [
     {
-      grupo: 'Operación',
+      titulo: 'Operación',
       items: [
-        { a: '/equipo', texto: 'Resumen', icono: ic(LayoutDashboard), fin: true },
-        { a: '/equipo/solicitudes', texto: 'Solicitudes', icono: ic(ClipboardList) },
-        { a: '/equipo/suscripciones', texto: 'Suscripciones', icono: ic(CreditCard) },
-        { a: '/equipo/clientes', texto: 'Clientes', icono: ic(Building2) },
-        { a: '/soporte', texto: 'Soporte', icono: ic(LifeBuoy) },
+        { a: '/equipo', texto: 'Resumen', icono: LayoutDashboard, fin: true },
+        { a: '/equipo/solicitudes', texto: 'Solicitudes', icono: ClipboardList },
+        { a: '/equipo/suscripciones', texto: 'Suscripciones', icono: CreditCard },
+        { a: '/equipo/clientes', texto: 'Clientes', icono: Building2 },
+        { a: '/equipo/facturas', texto: 'Facturas', icono: Receipt },
+        { a: '/soporte', texto: 'Soporte', icono: Ticket },
       ],
     },
     {
-      grupo: 'Ajustes',
+      titulo: 'Ajustes',
       items: [
-        { a: '/equipo/recordatorios', texto: 'Recordatorios', icono: ic(BellRing) },
-        ...(rol === 'admin' ? [{ a: '/equipo/miembros', texto: 'Equipo', icono: ic(UsersRound) }] : []),
-        { a: '/cuenta', texto: 'Mi cuenta', icono: ic(UserRound) },
+        { a: '/equipo/recordatorios', texto: 'Recordatorios', icono: BellRing },
+        ...(rol === 'admin' ? [{ a: '/equipo/miembros', texto: 'Equipo', icono: UsersRound }] : []),
+        { a: '/cuenta', texto: 'Mi cuenta', icono: UserRound },
       ],
     },
   ]
 }
 
+/** Menú lateral fijo, compartido por el equipo y los clientes. */
 function Navegacion({ alElegir }: { alElegir?: () => void }) {
-  const { usuario, salir } = useSesion()
+  const { usuario, equipo } = useSesion()
   if (!usuario) return null
-  const iniciales = usuario.nombre
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('')
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
-        <img src="/kooaly-marca.png" alt="Kooaly" className={usuario.rol === 'cliente' ? 'h-7 w-auto' : 'h-6 w-auto'} />
-        {usuario.rol !== 'cliente' && (
-          <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-semibold text-text-secondary">Equipo</span>
-        )}
+      <div className="flex h-10 shrink-0 items-center px-3">
+        <Link to={equipo ? '/equipo' : '/'} onClick={alElegir} className="min-w-0">
+          <img src={`${import.meta.env.BASE_URL}kooaly-marca.png`} alt="Kooaly Educación" className="h-6 w-auto max-w-[170px] object-contain object-left" />
+        </Link>
       </div>
-      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Navegación principal">
-        {enlaces(usuario.rol).map((g, i) => (
-          <div key={i} className="mb-4">
-            {g.grupo && <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-text-muted uppercase">{g.grupo}</p>}
-            <ul className="flex flex-col gap-0.5">
-              {g.items.map((e) => (
-                <li key={e.a}>
-                  <NavLink
-                    to={e.a}
-                    end={e.fin}
-                    onClick={alElegir}
-                    className={({ isActive }) =>
-                      unir(
-                        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                        isActive ? 'bg-primary-container text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-on-surface',
-                      )
-                    }
-                  >
-                    {e.icono}
-                    {e.texto}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+      <div className="sidebar-search shrink-0 px-3 pt-2.5 pb-1"><Buscador compacto /></div>
+      <nav aria-label="Navegación principal" className="flex-1 overflow-x-hidden overflow-y-auto px-3 pt-2 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {grupos(usuario.rol).map((g) => <div key={g.titulo} className="mb-4">
+          <div className="flex items-center gap-2 py-1 text-[10px] leading-4 font-semibold tracking-[0.02em] text-on-surface-variant uppercase">
+            <span>{g.titulo}</span><span className="h-px flex-1 bg-outline-variant" aria-hidden="true" />
           </div>
-        ))}
+          <ul className="flex flex-col gap-0.5 pt-0.5">{g.items.map((e) => <li key={e.a}>
+            <NavLink to={e.a} end={e.fin} onClick={alElegir} aria-label={e.texto}
+              className={({ isActive }) => unir('flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-[14px] leading-5 transition-colors', isActive ? 'border border-outline-variant bg-surface-container font-medium text-on-surface' : 'text-text-secondary hover:bg-surface-hover hover:text-on-surface')}
+            >{({ isActive }) => <><e.icono size={15} strokeWidth={1.85} className={unir('shrink-0', isActive ? 'text-on-surface' : 'text-on-surface-variant')} /><span className="whitespace-nowrap">{e.texto}</span></>}</NavLink>
+          </li>)}</ul>
+        </div>)}
       </nav>
-      <div className="border-t border-outline-variant p-3">
-        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-surface text-xs font-bold text-white">{iniciales}</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{usuario.nombre}</p>
-            <p className="truncate text-xs text-on-surface-variant">{usuario.email}</p>
-          </div>
-          <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" title="Cerrar sesión" className="rounded-full p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
-            <LogOut size={18} strokeWidth={2} />
-          </button>
-        </div>
-      </div>
+      {!equipo && <div className="border-t border-outline-variant p-3"><BotonPortal /></div>}
     </div>
   )
 }
 
-/** Marco de las páginas con sesión: barra lateral fija y, en el móvil, un cajón. */
+/** El avatar de la barra superior con su menú: datos de la cuenta y salir. */
+function MenuCuenta() {
+  const { usuario, salir, equipo } = useSesion()
+  const [abierto, setAbierto] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!abierto) return
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setAbierto(false)
+    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(false)
+    document.addEventListener('pointerdown', fuera)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', fuera)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [abierto])
+  if (!usuario) return null
+  const nombreCorto = usuario.nombre.trim().split(/\s+/)[0] || usuario.nombre
+  return (
+    <div ref={caja} className="relative">
+      <button
+        type="button"
+        onClick={() => setAbierto(!abierto)}
+        aria-expanded={abierto}
+        aria-label="Tu cuenta"
+        className="flex h-9 items-center justify-center gap-2 rounded-[7px] px-1 text-[14px] text-text-secondary transition hover:bg-surface-hover"
+      >
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[6px] bg-surface-container-high text-[12px] font-medium text-text-secondary">{nombreCorto[0]?.toUpperCase()}</span>
+        <span className="hidden max-w-28 truncate font-medium sm:block">{nombreCorto}</span>
+      </button>
+      {abierto && (
+        <div className="aparecer absolute top-12 right-0 z-30 w-64 rounded-[8px] border border-outline-variant bg-surface p-1.5 shadow-lg">
+          <div className="px-3 py-2.5">
+            <p className="truncate text-sm font-semibold">{usuario.nombre}</p>
+            <p className="truncate text-xs text-on-surface-variant">{usuario.email}</p>
+            {equipo && <p className="mt-1 text-xs text-on-surface-variant">{usuario.rol === 'admin' ? 'Administrador' : 'Asesor'} · Kooaly</p>}
+          </div>
+          <div className="my-1 h-px bg-outline-variant" />
+          <Link to="/cuenta" onClick={() => setAbierto(false)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm hover:bg-surface-hover">
+            <UserRound size={16} strokeWidth={2} className="text-on-surface-variant" /> Mi cuenta
+          </Link>
+          <button type="button" onClick={() => void salir()} className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm hover:bg-surface-hover">
+            <LogOut size={16} strokeWidth={2} className="text-on-surface-variant" /> Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Marco de las páginas con sesión: el contenido y la barra superior comparten desplazamiento. */
+
+const NOMBRES_RUTA: Record<string, string> = {
+  equipo: 'Resumen', solicitudes: 'Solicitudes', suscripciones: 'Suscripciones',
+  clientes: 'Clientes', facturas: 'Facturas', facturacion: 'Facturación', recordatorios: 'Recordatorios',
+  miembros: 'Equipo', soporte: 'Soporte', cuenta: 'Mi cuenta',
+}
+
 export default function Shell() {
+  const { equipo } = useSesion()
   const [abierto, setAbierto] = useState(false)
   const { pathname } = useLocation()
+  const partes = pathname.split('/').filter(Boolean)
+  const claveRuta = partes[0] === 'equipo' ? (partes[1] ?? 'equipo') : partes[0]
+  const nombreRuta = NOMBRES_RUTA[claveRuta] ?? 'Resumen'
   useEffect(() => {
     document.querySelector('main')?.scrollTo({ top: 0 })
   }, [pathname])
 
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-64 shrink-0 border-r border-outline-variant bg-surface lg:block">
-        <Navegacion />
-      </aside>
+    <div className="empresa-panel flex h-full bg-background">
+      <aside className="hidden w-64 shrink-0 overflow-hidden border-r border-outline-variant bg-surface lg:block"><Navegacion /></aside>
 
       {abierto && (
         <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setAbierto(false)}>
-          <aside className="aparecer h-full w-72 bg-surface" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar menú" className="absolute top-4 left-60 rounded-full p-1.5 text-on-surface-variant">
+          <aside className="aparecer relative h-full w-72 bg-surface" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar menú" className="absolute top-4 right-3 rounded-[8px] p-1.5 text-on-surface-variant hover:bg-surface-hover">
               <X size={20} />
             </button>
             <Navegacion alElegir={() => setAbierto(false)} />
@@ -144,20 +180,26 @@ export default function Shell() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-outline-variant bg-surface px-4 lg:hidden">
-          <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="rounded-full p-2 text-on-surface hover:bg-surface-hover">
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        <header className="flex h-[60px] items-center gap-3 bg-background px-4 sm:px-6">
+          <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="rounded-[8px] p-2 text-on-surface hover:bg-surface-hover lg:hidden">
             <Menu size={20} strokeWidth={2} />
           </button>
-          <img src="/kooaly-marca.png" alt="Kooaly" className="h-6 w-auto" />
-        </header>
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
-            <Outlet />
+          <img src={`${import.meta.env.BASE_URL}kooaly-marca.png`} alt="Kooaly Educación" className="h-6 w-auto sm:hidden" />
+          <div className="hidden min-w-0 flex-1 items-center gap-4 text-[14px] leading-5 sm:flex">
+            <PanelLeft size={17} strokeWidth={1.75} className="shrink-0 text-on-surface-variant" aria-hidden="true" />
+            <Link to={equipo ? '/equipo' : '/'} className="font-medium text-on-surface-variant hover:text-on-surface">Kooaly</Link>
+            <ChevronRight size={15} className="shrink-0 text-on-surface-variant" aria-hidden="true" />
+            <span className="truncate font-semibold text-on-surface">{nombreRuta}</span>
           </div>
-        </main>
-      </div>
+          <div className="ml-auto flex items-center gap-2">
+            <Campana />
+            <MenuCuenta />
+          </div>
+        </header>
+        {/* La clave por ruta reinicia la animación de entrada en cada página. */}
+        <div key={pathname} className="aparecer mx-auto w-full px-4 py-6 sm:px-6 lg:px-7 lg:py-7"><Outlet /></div>
+      </main>
     </div>
   )
 }
-

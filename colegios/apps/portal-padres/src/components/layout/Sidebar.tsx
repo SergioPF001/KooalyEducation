@@ -1,6 +1,6 @@
 import AccountMenu from './AccountMenu'
-import { LogoSidebar, MarcaSidebar } from '@kooaly/api'
-import { useState, useEffect } from 'react'
+import { LogoSidebar, MarcaSidebar, TooltipRail } from '@kooaly/api'
+import { useState, useEffect, useRef } from 'react'
 import type { Hijo } from '../../data/hijos'
 import { NavLink } from 'react-router-dom'
 import {
@@ -72,6 +72,7 @@ export default function Sidebar() {
   const accesosPanel = useAccesosAlPanel()
   const { hijos } = useChild()
   const [isExpanded, setIsExpanded] = useState(globalIsExpanded)
+  const rail = useRef<HTMLElement>(null)
   const [hijosAbierto, setHijosAbierto] = useState(globalHijosAbierto)
 
   useEffect(() => {
@@ -99,6 +100,7 @@ export default function Sidebar() {
   return (
     <>
       <aside
+        ref={rail}
         data-expanded={isExpanded}
         className={`portal-sidebar sticky left-0 top-0 z-40 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-outline-variant bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[width] md:flex ${EASE} ${
           isExpanded ? 'w-64' : 'w-[55px]'
@@ -211,9 +213,13 @@ export default function Sidebar() {
 
         <div className="portal-sidebar-footer">
           <AccountMenu expandido={isExpanded} />
-          <AnimatedThemeToggler className="portal-sidebar-theme" duration={500} />
+          <AnimatedThemeToggler className="portal-sidebar-theme" duration={500} data-tooltip="Cambiar tema" />
         </div>
       </aside>
+
+      {/* Contraído, cada icono muestra su nombre en un globo negro al pasar
+          el mouse o al llegar con el teclado. */}
+      <TooltipRail contenedor={rail} activo={!isExpanded} />
 
       {/* El chat de Nexa: entre el rail y la página, a la que empuja
           a la derecha al abrirse. */}

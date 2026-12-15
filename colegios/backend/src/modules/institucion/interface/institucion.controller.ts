@@ -14,6 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ActorActual,
   Permisos,
+  Personal,
 } from '../../../shared/autorizacion/decoradores';
 import type { Actor } from '../../../shared/autorizacion/actor';
 import { AnioLectivo } from '../infrastructure/entities/anio-lectivo.entity';
@@ -130,6 +131,7 @@ export class InstitucionController {
   }
 
   @Get('anios')
+  @Personal()
   @ApiOperation({ summary: 'Ciclos (años lectivos) de la institución' })
   anios(
     @ActorActual() actor: Actor,
@@ -138,6 +140,7 @@ export class InstitucionController {
   }
 
   @Get('catalogo/niveles')
+  @Personal()
   @ApiOperation({ summary: 'Niveles con sus grados' })
   catalogoNiveles(): Promise<(Nivel & { grados: Grado[] })[]> {
     return this.calendario.catalogoNiveles();

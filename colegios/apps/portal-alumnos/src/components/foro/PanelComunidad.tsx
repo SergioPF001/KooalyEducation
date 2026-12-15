@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ChevronDown, ShieldCheck } from "lucide-react";
 import { comunidad as comunidadPorDefecto, normasComunidad } from "../../data/foro";
+import CodigoConducta from "./CodigoConducta";
 
 /** Lo que muestra la tarjeta de cabecera: quién es la comunidad de este foro. */
 export interface ComunidadInfo {
@@ -9,6 +10,13 @@ export interface ComunidadInfo {
   /** Sin ella se mantiene la portada genérica; ninguna aula tiene una propia. */
   portada?: string;
 }
+
+/**
+ * Sombra solo hacia abajo: despega las dos tarjetas del lienzo sin marco.
+ * En oscuro no se lee una sombra, así que ahí basta el relleno.
+ */
+const SOMBRA_TARJETA =
+  "shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_16px_-10px_rgba(15,23,42,0.18)] dark:shadow-none";
 
 /**
  * Columna derecha del foro: quiénes son la comunidad y con qué reglas se
@@ -26,27 +34,31 @@ export default function PanelComunidad({
 
   /** Una norma abierta por vez: el panel es angosto y compiten por el alto. */
   const [abierta, setAbierta] = useState<number | null>(null);
+  const [conducta, setConducta] = useState(false);
+  const cerrarConducta = useCallback(() => setConducta(false), []);
 
   return (
     <aside className="flex w-[362px] shrink-0 flex-col gap-4">
-      <section className="overflow-hidden rounded-xl bg-surface">
+      <section className={`overflow-hidden rounded-xl bg-surface ${SOMBRA_TARJETA}`}>
         <img
           src={comunidad.portada}
           alt=""
           className="h-[142px] w-full object-cover"
         />
-        <div className="flex flex-col gap-2 p-5">
-          <h2 className="text-[15px] font-bold leading-5 text-on-surface">
+        {/* El nombre del foro va en gris, como rótulo; lo que se lee es la
+            descripción. */}
+        <div className="flex flex-col gap-2 px-5 pb-5 pt-4">
+          <h2 className="text-[15px] font-semibold leading-5 text-on-surface-variant">
             {comunidad.titulo}
           </h2>
-          <p className="text-sm font-normal leading-[22px] text-on-surface-variant">
+          <p className="text-sm font-normal leading-[22px] text-on-surface">
             {comunidad.descripcion}
           </p>
         </div>
       </section>
 
-      <section className="rounded-xl bg-surface px-5 py-4">
-        <h2 className="pb-1 text-[15px] font-bold leading-5 text-on-surface">
+      <section className={`rounded-xl bg-surface px-5 pb-2 pt-4 ${SOMBRA_TARJETA}`}>
+        <h2 className="pb-1 text-[15px] font-semibold leading-5 text-on-surface-variant">
           Normas de la comunidad
         </h2>
 
@@ -69,7 +81,7 @@ export default function PanelComunidad({
                   </span>
                   {/* El título vira al azul de acento al pasar por encima:
                       es lo que anuncia que la fila se despliega. */}
-                  <span className="min-w-0 flex-1 text-sm font-bold leading-5 text-on-surface transition-colors group-hover:text-primary">
+                  <span className="min-w-0 flex-1 text-[15px] font-medium leading-[22px] text-on-surface transition-colors group-hover:text-primary">
                     {norma.titulo}
                   </span>
                   <ChevronDown
@@ -102,10 +114,17 @@ export default function PanelComunidad({
         </ul>
       </section>
 
-      <p className="flex items-center gap-2 px-1 text-sm font-normal leading-5 text-on-surface-variant">
+      {/* Gris en reposo y negro al pasar el mouse; abre el código completo. */}
+      <button
+        type="button"
+        onClick={() => setConducta(true)}
+        className="flex w-fit items-center gap-2 rounded-md px-1 text-sm font-normal leading-5 text-on-surface-variant outline-none transition-colors hover:text-on-surface focus-visible:ring-2 focus-visible:ring-primary"
+      >
         <ShieldCheck size={16} strokeWidth={1.75} className="shrink-0" />
         Código de conducta
-      </p>
+      </button>
+
+      {conducta && <CodigoConducta onCerrar={cerrarConducta} />}
     </aside>
   );
 }

@@ -1,0 +1,101 @@
+/* Calificaciones y Comentarios de tutoría, con el lenguaje del horario
+   (packages/api/src/agenda-horario.css) y de Actividades (../tareas/actividades.css):
+   un solo título a la izquierda, texto gris pequeño, leyenda de puntos, una
+   línea gris bajo los controles, cabeceras grises y pasteles poco intensos. */
+.calificaciones-pagina,
+.tutoria-pagina {
+  --cal-borde: var(--portal-frame-border, var(--color-outline-variant));
+  --cal-secundario: var(--color-on-surface-variant);
+  --cal-suave: #f4f4f5;
+  --cal-suave-hover: #ebebed;
+  --cal-tarjeta: var(--color-surface);
+  --cal-etiqueta: rgb(255 255 255 / 65%);
+  --cal-campo: rgb(255 255 255 / 75%);
+  /* Pasteles: celeste para los promedios y lo ya escrito, lila para las
+     tareas calificadas. Los puntos son el mismo tono, entero. */
+  --cal-celeste: #edf5ff;
+  --cal-celeste-punto: #5aabff;
+  --cal-lila: #f3f0ff;
+  --cal-lila-punto: #9b8afb;
+  --cal-gris-punto: #a1a1aa;
+  padding: 36px 24px 48px;
+  color: var(--color-on-surface);
+}
+.dark :is(.calificaciones-pagina, .tutoria-pagina) {
+  --cal-suave: var(--color-surface-container);
+  --cal-suave-hover: var(--color-surface-container-high);
+  --cal-etiqueta: rgb(255 255 255 / 7%);
+  --cal-campo: rgb(255 255 255 / 5%);
+  --cal-celeste: rgb(90 171 255 / 14%);
+  --cal-lila: rgb(155 138 251 / 14%);
+}
+
+/* ── Encabezado como el de «Tu Horario» ───────────────────────── */
+.calificaciones-encabezado h1 { margin: 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -1.4px; }
+.calificaciones-encabezado > p { max-width: 760px; margin: 3px 0 0; color: var(--cal-secundario); font-size: 12px; line-height: 18px; }
+.calificaciones-volver { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; border-radius: 6px; color: var(--color-primary); font-size: 12px; font-weight: 500; line-height: 18px; text-decoration: none; }
+.calificaciones-volver:hover { text-decoration: underline; }
+.calificaciones-leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; color: var(--cal-secundario); font-size: 12px; line-height: 18px; }
+.calificaciones-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.calificaciones-leyenda i { width: 8px; height: 8px; border-radius: 50%; }
+.calificaciones-punto-promedio { background: var(--cal-celeste-punto); }
+.calificaciones-punto-bajo { background: var(--color-error); }
+.calificaciones-punto-tareas { background: var(--cal-lila-punto); }
+.calificaciones-punto-escrito { background: var(--cal-celeste-punto); }
+.calificaciones-punto-vacio { background: var(--cal-gris-punto); }
+
+/* ── Barra: controles a la izquierda, avisos a la derecha, línea gris ── */
+.calificaciones-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; border-bottom: 1px solid var(--cal-borde); padding-bottom: 14px; }
+.calificaciones-barra-derecha { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; }
+.calificaciones-nota { display: inline-flex; align-items: center; gap: 6px; color: var(--cal-secundario); font-size: 11px; line-height: 18px; }
+.calificaciones-nota svg { flex: none; }
+.calificaciones-cuerpo { padding-top: 16px; }
+
+/* La tabla de notas: blanca, con filete y esquinas del horario. */
+.calificaciones-tabla { overflow: hidden; border: 1px solid var(--cal-borde); border-radius: 12px; background: var(--cal-tarjeta); }
+
+/* El aviso de tutoría: una tarjeta celeste, como una entrega del horario. */
+.calificaciones-aviso { margin-top: 16px; }
+
+/* ── Avance segmentado (Comentarios de tutoría) ──────────────── */
+.calificaciones-avance { display: flex; align-items: center; gap: 10px; color: var(--cal-secundario); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.calificaciones-avance strong { color: var(--color-on-surface); font-weight: 500; }
+.calificaciones-progreso { display: block; width: 180px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--cal-suave); }
+.calificaciones-progreso > span { display: block; height: 100%; border-radius: inherit; background: var(--cal-celeste-punto); transition: width 400ms ease; }
+.calificaciones-buscar { display: flex; height: 32px; width: 240px; align-items: center; gap: 8px; border: 1px solid var(--cal-borde); border-radius: 8px; padding: 0 10px; background: var(--cal-tarjeta); color: var(--cal-secundario); }
+.calificaciones-buscar:focus-within { border-color: var(--color-primary); }
+.calificaciones-buscar input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--color-on-surface); font: inherit; font-size: 12px; outline: none; }
+.calificaciones-buscar input::placeholder { color: var(--cal-secundario); }
+
+/* ── Comentarios por aula ─────────────────────────────────────── */
+.tutoria-aula + .tutoria-aula { margin-top: 24px; }
+.tutoria-aula h2 { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; border-radius: 8px; padding: 10px 12px; background: var(--cal-suave); font-size: 13px; font-weight: 500; line-height: 20px; }
+.tutoria-aula h2 small { color: var(--cal-secundario); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.tutoria-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 8px; }
+.tutoria-vacia { margin: 0; border: 1px dashed var(--cal-borde); border-radius: 8px; padding: 18px 12px; color: var(--cal-secundario); font-size: 12px; line-height: 18px; text-align: center; }
+
+/* Cada alumno es una tarjeta: gris mientras falta, celeste cuando ya tiene
+   comentario. */
+.tutoria-tarjeta { display: flex; min-width: 0; flex-direction: column; gap: 10px; border-radius: 8px; padding: 12px; background: var(--cal-suave); transition: background 200ms ease; }
+.tutoria-tarjeta--escrito { background: var(--cal-celeste); }
+.tutoria-tarjeta-cabecera { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.tutoria-tarjeta-nombre { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.tutoria-tarjeta-nombre strong { overflow: hidden; font-size: 13px; font-weight: 500; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.tutoria-tarjeta-nombre span { color: var(--cal-secundario); font-size: 11px; line-height: 16px; }
+.tutoria-tarjeta textarea { width: 100%; min-height: 84px; resize: none; border: 1px solid transparent; border-radius: 7px; padding: 9px 11px; background: var(--cal-campo); color: var(--color-on-surface); font: inherit; font-size: 13px; line-height: 20px; outline: none; transition: border-color 150ms ease, background 150ms ease; }
+.tutoria-tarjeta textarea::placeholder { color: var(--cal-secundario); }
+.tutoria-tarjeta textarea:focus { border-color: var(--color-primary); background: var(--cal-tarjeta); }
+.tutoria-tarjeta-texto { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 20px; }
+.tutoria-tarjeta-contador { align-self: flex-end; margin-top: -4px; color: var(--cal-secundario); font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums; }
+.tutoria-tarjeta-contador--limite { color: var(--color-warning); }
+
+@media (max-width: 767px) {
+  .calificaciones-pagina, .tutoria-pagina { padding: 24px 16px 32px; }
+  .calificaciones-encabezado h1 { font-size: 30px; line-height: 38px; letter-spacing: -1px; }
+  .calificaciones-barra { margin-top: 24px; }
+  .calificaciones-barra-derecha { justify-content: flex-start; }
+  .calificaciones-buscar { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutoria-tarjeta, .calificaciones-progreso > span { transition: none; }
+}

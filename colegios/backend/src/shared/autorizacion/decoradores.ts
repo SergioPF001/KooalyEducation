@@ -8,6 +8,7 @@ import type { Actor } from './actor';
 export const CLAVE_PUBLICO = 'autorizacion:publico';
 export const CLAVE_PERMISOS = 'autorizacion:permisos';
 export const CLAVE_ROLES = 'autorizacion:roles';
+export const CLAVE_PERSONAL = 'autorizacion:personal';
 
 /**
  * Marca un endpoint como abierto.
@@ -24,6 +25,15 @@ export const Permisos = (...permisos: string[]) =>
 
 /** Exige pertenecer a alguno de estos roles. */
 export const Roles = (...roles: string[]) => SetMetadata(CLAVE_ROLES, roles);
+
+/**
+ * Solo para quien trabaja en el colegio: todos menos alumnos y apoderados.
+ *
+ * Para los listados del panel —aulas, cursos, áreas— que no tienen un permiso
+ * propio porque los lee cualquier módulo delegado. Quien además de apoderado es
+ * docente o tiene un módulo, entra.
+ */
+export const Personal = () => SetMetadata(CLAVE_PERSONAL, true);
 
 /** Inyecta el actor ya resuelto en el argumento del controlador. */
 export const ActorActual = createParamDecorator(

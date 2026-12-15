@@ -26,7 +26,8 @@ const isPortalesPage = currentPath === '/portales'
 const legalKind = currentPath === '/terminos-y-condiciones' ? 'terms' : currentPath === '/politica-de-privacidad' ? 'privacy' : null
 const pageHref = (href: string) => currentPath !== '/' && href.startsWith('#') ? `/${href}` : href
 const hostname = window.location.hostname || 'localhost'
-const acceso = import.meta.env.VITE_ACCESO_URL || `${window.location.protocol}//${hostname}:5176/login`
+// Cada colegio tiene sus portales en su propio dominio: sin uno configurado, la página que los presenta.
+const acceso = import.meta.env.VITE_ACCESO_URL || (import.meta.env.DEV ? `${window.location.protocol}//${hostname}:5176/login` : '/portales')
 const portals = { alumno: acceso, apoderado: acceso, docente: acceso, admin: acceso }
 // «Ingresar» lleva al panel de la empresa: clientes y equipo de Kooaly, no los portales de un colegio.
 const ingreso = `${import.meta.env.VITE_EMPRESA_URL || `${window.location.protocol}//${hostname}:5178`}/ingresar`

@@ -189,6 +189,86 @@ CREATE TABLE correos (
 );
 `,
   },
+  {
+    id: '002_ingreso_google',
+    sql: `
+-- Identificador estable de la cuenta de Google (claim «sub»): el correo puede cambiar, esto no.
+ALTER TABLE usuarios ADD COLUMN google_sub text UNIQUE;
+`,
+  },
+  {
+    id: '003_cuenta_y_facturacion',
+    sql: `
+-- Avisos dentro del panel (la campana de la barra superior).
+CREATE TABLE notificaciones (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id  uuid NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  tipo        text NOT NULL,
+  titulo      text NOT NULL,
+  texto       text,
+  enlace      text,
+  leida_en    timestamptz,
+  creado_en   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX notificaciones_usuario ON notificaciones (usuario_id, creado_en DESC);
+
+-- Número correlativo del comprobante de cada cobro pagado.
+CREATE SEQUENCE comprobantes_seq START 1;
+ALTER TABLE cobros ADD COLUMN comprobante integer UNIQUE;
+WITH orden AS (
+  SELECT id, row_number() OVER (ORDER BY pagado_en, id) AS n FROM cobros WHERE estado = 'pagado'
+)
+UPDATE cobros c SET comprobante = orden.n FROM orden WHERE c.id = orden.id;
+SELECT setval('comprobantes_seq', COALESCE((SELECT max(comprobante) FROM cobros), 0) + 1, false);
+
+-- A quién se le emiten los comprobantes de cada suscripción.
+ALTER TABLE suscripciones ADD COLUMN facturacion jsonb NOT NULL DEFAULT '{}'::jsonb;
+UPDATE suscripciones s
+   SET facturacion = jsonb_strip_nulls(jsonb_build_object(
+         'razonSocial', COALESCE(so.datos #>> '{ruc,razonSocial}', s.nombre_institucion),
+         'ruc', CASE WHEN (so.datos #>> '{ruc,tiene}') = 'true' THEN so.datos #>> '{ruc,numero}' END,
+         'direccion', concat_ws(', ', so.datos #>> '{institucion,direccion}', so.datos #>> '{institucion,distrito}',
+                                 so.datos #>> '{institucion,departamento}'),
+         'correo', so.datos #>> '{contacto,correo}'))
+  FROM solicitudes so WHERE so.id = s.solicitud_id;
+
+-- Cancelación pedida por el cliente: el servicio sigue hasta el fin del periodo pagado.
+ALTER TABLE suscripciones
+  ADD COLUMN cancelar_al_vencer boolean NOT NULL DEFAULT false,
+  ADD COLUMN motivo_cancelacion text,
+  ADD COLUMN cancelacion_solicitada_en timestamptz;
+
+-- Tarjetas guardadas (solo el token de Izipay y datos para reconocerlas, nunca el número).
+CREATE TABLE metodos_pago (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cliente_id      uuid NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  proveedor       text NOT NULL CHECK (proveedor IN ('izipay', 'simulado')),
+  token           text NOT NULL,
+  marca           text NOT NULL,
+  ultimos4        text NOT NULL,
+  vence_mes       integer,
+  vence_anio      integer,
+  predeterminado  boolean NOT NULL DEFAULT false,
+  creado_en       timestamptz NOT NULL DEFAULT now(),
+  eliminado_en    timestamptz
+);
+CREATE INDEX metodos_pago_cliente ON metodos_pago (cliente_id) WHERE eliminado_en IS NULL;
+CREATE UNIQUE INDEX metodos_pago_token ON metodos_pago (proveedor, token) WHERE eliminado_en IS NULL;
+CREATE UNIQUE INDEX metodos_pago_uno_predeterminado ON metodos_pago (cliente_id) WHERE predeterminado AND eliminado_en IS NULL;
+
+-- Registro de una tarjeta sin pago (formulario de Izipay en modo REGISTER).
+CREATE TABLE registros_tarjeta (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cliente_id  uuid NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  orden_id    text NOT NULL UNIQUE,
+  estado      text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'registrado', 'rechazado')),
+  creado_en   timestamptz NOT NULL DEFAULT now()
+);
+
+-- Un pago puede hacerse con una tarjeta guardada.
+ALTER TABLE ordenes_pago ADD COLUMN metodo_pago_id uuid REFERENCES metodos_pago(id);
+`,
+  },
 ];
 
 /**

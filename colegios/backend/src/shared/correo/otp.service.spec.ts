@@ -138,6 +138,35 @@ describe('OtpService', () => {
     ).rejects.toThrow('inválido o ya venció');
   });
 
+  it('un código ya usado no obliga a esperar para pedir el siguiente; uno pendiente sí', async () => {
+    const servicio = new OtpService(
+      new RedisFalso() as unknown as Redis,
+      config,
+      correo,
+      cola,
+      bd,
+    );
+    const solicitud = {
+      destinatario: 'alumno@colegio.edu.pe',
+      nombre: 'Ana',
+      proposito: 'iniciar-sesion-mfa' as const,
+      sujeto: 'usuario-789',
+    };
+
+    await servicio.emitir(solicitud);
+    await expect(servicio.emitir(solicitud)).rejects.toThrow(
+      'Espera un momento',
+    );
+    await servicio.verificar(
+      'iniciar-sesion-mfa',
+      'usuario-789',
+      enviados[0]?.codigo ?? '',
+    );
+
+    await expect(servicio.emitir(solicitud)).resolves.toBeUndefined();
+    expect(enviados).toHaveLength(2);
+  });
+
   it('elimina el OTP al quinto intento incorrecto', async () => {
     const redis = new RedisFalso();
     const servicio = new OtpService(

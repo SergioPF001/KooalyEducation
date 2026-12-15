@@ -12,9 +12,10 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
  * servidor: la segunda sale de una bandera de Redis que calcula un trabajo de
  * medianoche, así que abrir Calificaciones no hace ninguna cuenta de fechas.
  *
- * Tiene la forma de las tarjetas de actividad del panel del docente —el
- * cuadro con la fecha a la izquierda, en el tono de «por vencer»—, porque es
- * eso: una tarea con fecha de cierre.
+ * Tiene la forma de una entrega del horario: una tarjeta celeste, sin borde,
+ * con el cuadro de la fecha de cierre a la izquierda —porque es eso: una
+ * tarea con fecha— y etiquetas pequeñas sobre blanco translúcido. Vive dentro
+ * de Calificaciones, que define sus tonos (`calificaciones.css`).
  */
 export default function AvisoTutoria() {
   const { estado } = useEstadoTutoria();
@@ -36,12 +37,12 @@ export default function AvisoTutoria() {
   return (
     <Link
       to="/calificaciones/tutoria"
-      className="group flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-4 shadow-sm outline-none transition-[box-shadow,background-color] duration-200 hover:bg-surface-container-low hover:shadow-[0_6px_16px_-4px_rgba(0,0,0,0.12),0_2px_6px_-2px_rgba(0,0,0,0.08)] focus-visible:ring-2 focus-visible:ring-primary dark:bg-surface-container-lowest"
+      className="calificaciones-aviso group flex flex-wrap items-center gap-4 rounded-[8px] bg-[var(--cal-celeste)] p-3 outline-none transition-[filter] duration-150 hover:brightness-[.98] focus-visible:ring-2 focus-visible:ring-primary dark:hover:brightness-[1.12]"
     >
       {/* Cierre del periodo */}
-      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-warning-container text-on-warning-container">
-        <span className="text-lg font-bold leading-5">{dia}</span>
-        <span className="text-[9px] font-bold uppercase leading-3 tracking-wide">
+      <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[7px] bg-[var(--cal-etiqueta)] text-primary">
+        <span className="text-base font-semibold leading-5">{dia}</span>
+        <span className="text-[9px] font-semibold uppercase leading-3 tracking-wide">
           {MESES[mes - 1]}
         </span>
       </span>
@@ -49,20 +50,14 @@ export default function AvisoTutoria() {
       {/* Qué hay que hacer */}
       <span className="flex min-w-[240px] flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-bold leading-5 text-on-surface transition-colors group-hover:text-primary">
+          <span className="text-[13px] font-medium leading-[19px] text-on-surface transition-colors group-hover:text-primary">
             Comentarios de tutoría · {ventana.nombre}
           </span>
-          <span
-            className={`rounded-md px-2 py-0.5 text-[10px] font-bold leading-4 ${
-              completo
-                ? "bg-success-container text-on-success-container"
-                : "bg-warning-container text-on-warning-container"
-            }`}
-          >
+          <span className="rounded-full bg-[var(--cal-etiqueta)] px-[7px] py-px text-[10px] font-semibold leading-4 text-on-surface">
             {completo ? "Completo" : faltan}
           </span>
         </span>
-        <span className="text-[13px] font-medium leading-5 text-on-surface-variant">
+        <span className="text-[11px] leading-[17px] text-on-surface-variant">
           Escribí la retroalimentación de cada alumno de{" "}
           {aulas.map((a) => a.nombre).join(" y ")} para su libreta del {ventana.nombre}.
         </span>
@@ -71,21 +66,19 @@ export default function AvisoTutoria() {
       {/* Avance y acción */}
       <span className="flex shrink-0 items-center gap-4">
         <span className="flex w-[120px] flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-on-surface-variant">
-            {escritos} de {alumnos} escritos
+          <span className="text-[11px] text-on-surface-variant tabular-nums">
+            <span className="font-medium text-on-surface">{escritos} de {alumnos}</span> escritos
           </span>
-          <span className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
+          <span className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--cal-etiqueta)]">
             <span
-              className={`block h-full rounded-full transition-[width] duration-500 ${
-                completo ? "bg-success" : "bg-primary"
-              }`}
+              className="block h-full rounded-full bg-[var(--cal-celeste-punto)] transition-[width] duration-500"
               style={{ width: `${avance}%` }}
             />
           </span>
         </span>
-        <span className="flex h-9 items-center gap-2 rounded-[7px] bg-action px-4 text-sm font-semibold leading-5 text-on-action shadow-xs transition-colors group-hover:bg-action-hover">
+        <span className="flex h-8 items-center gap-1.5 rounded-[8px] bg-action px-3.5 text-[12px] font-semibold leading-5 text-on-action transition-colors group-hover:bg-action-hover">
           {completo ? "Revisar" : "Escribir comentarios"}
-          <ArrowRight size={16} strokeWidth={2} />
+          <ArrowRight size={14} strokeWidth={2} />
         </span>
       </span>
     </Link>

@@ -7,6 +7,8 @@ interface Sesion {
   cargando: boolean
   equipo: boolean
   ingresar: (email: string, contrasena: string) => Promise<Usuario>
+  /** Con el token de la ventana de Google. Crea la cuenta si no existe. */
+  ingresarConGoogle: (token: string) => Promise<Usuario>
   registrar: (datos: { nombre: string; email: string; telefono?: string; contrasena: string }) => Promise<Usuario>
   salir: () => Promise<void>
   actualizar: (usuario: Usuario) => void
@@ -33,6 +35,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return u
   }, [])
 
+  const ingresarConGoogle = useCallback(async (token: string) => {
+    const u = await api<Usuario>('/auth/google', 'POST', { token })
+    setUsuario(u)
+    return u
+  }, [])
+
   const registrar = useCallback(async (datos: { nombre: string; email: string; telefono?: string; contrasena: string }) => {
     const u = await api<Usuario>('/auth/registro', 'POST', datos)
     setUsuario(u)
@@ -50,11 +58,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       cargando,
       equipo: usuario?.rol === 'asesor' || usuario?.rol === 'admin',
       ingresar,
+      ingresarConGoogle,
       registrar,
       salir,
       actualizar: setUsuario,
     }),
-    [usuario, cargando, ingresar, registrar, salir],
+    [usuario, cargando, ingresar, ingresarConGoogle, registrar, salir],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

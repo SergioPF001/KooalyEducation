@@ -1,0 +1,98 @@
+/* Pagos del apoderado, con el lenguaje del horario (packages/api/src/agenda-horario.css)
+   y de las páginas que ya lo siguen —Tareas, Actividades, Calificaciones,
+   Encuestas—: un solo título a la izquierda, texto gris pequeño, una línea
+   gris bajo los controles y cabeceras grises. Sin colores por estado: las
+   tarjetas son blancas con un filete gris claro, y el estado va escrito. */
+.pagos-pagina {
+  --pag-borde: var(--portal-frame-border, var(--color-outline-variant));
+  --pag-secundario: var(--color-on-surface-variant);
+  --pag-suave: #f4f4f5;
+  --pag-tarjeta: var(--color-surface);
+  padding: 36px 24px 48px;
+  color: var(--color-on-surface);
+}
+.dark .pagos-pagina {
+  --pag-suave: var(--color-surface-container);
+}
+.pagos-pagina :is(a, button):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ── Encabezado como el de «Tu Horario» ───────────────────────── */
+.pagos-encabezado h1 { margin: 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -1.4px; }
+.pagos-encabezado > p { margin: 3px 0 0; color: var(--pag-secundario); font-size: 12px; line-height: 18px; }
+
+/* ── Barra: el año, con la línea gris debajo ───────────────────── */
+.pagos-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; border-bottom: 1px solid var(--pag-borde); padding-bottom: 14px; }
+.pagos-anio { display: flex; height: 32px; align-items: center; gap: 8px; border: 1px solid var(--pag-borde); border-radius: 8px; padding: 0 12px; background: var(--pag-tarjeta); color: var(--color-on-surface); font-size: 12px; font-weight: 500; cursor: pointer; transition: background 150ms ease; }
+.pagos-anio:hover { background: var(--pag-suave); }
+.pagos-cuerpo { display: flex; flex-direction: column; gap: 24px; padding-top: 16px; }
+
+/* ── Resumen: una sola franja blanca, baja, partida en tres ─────── */
+.pagos-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--pag-borde); border-radius: 8px; background: var(--pag-tarjeta); }
+.pagos-cifra { display: flex; min-width: 0; flex-direction: column; gap: 2px; padding: 12px 16px; }
+.pagos-cifra + .pagos-cifra { border-left: 1px solid var(--pag-borde); }
+.pagos-cifra-rotulo { color: var(--pag-secundario); font-size: 12px; line-height: 18px; }
+.pagos-cifra-valor { font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
+.pagos-cifra-detalle { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--pag-secundario); font-size: 11px; line-height: 16px; }
+
+/* ── Secciones: una cabecera gris, como los días del horario ──── */
+.pagos-seccion-titulo { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; border-radius: 8px; padding: 8px 8px 8px 12px; background: var(--pag-suave); }
+.pagos-seccion-titulo h2 { margin: 0; font-size: 13px; font-weight: 500; line-height: 20px; }
+.pagos-seccion-titulo small { padding-right: 4px; color: var(--pag-secundario); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pagos-vacia { margin: 0; border: 1px dashed var(--pag-borde); border-radius: 8px; padding: 18px 12px; color: var(--pag-secundario); font-size: 12px; line-height: 18px; text-align: center; }
+.pagos-esqueleto { display: block; height: 128px; border-radius: 8px; }
+
+/* Cuotas pendientes: una tarjeta blanca por cuota, con filete gris. */
+.pagos-cuotas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 8px; }
+.pagos-cuota { display: flex; min-width: 0; flex-direction: column; border: 1px solid var(--pag-borde); border-radius: 8px; padding: 12px; background: var(--pag-tarjeta); }
+.pagos-cuota-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pagos-cuota-cabecera strong { overflow: hidden; font-size: 13px; font-weight: 500; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.pagos-cuota-monto { flex: none; font-size: 15px; font-weight: 600; line-height: 19px; font-variant-numeric: tabular-nums; }
+.pagos-cuota-detalle { display: block; margin-top: 5px; overflow: hidden; color: var(--pag-secundario); font-size: 11px; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.pagos-cuota-hora { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--pag-secundario); font-size: 11px; line-height: 17px; font-variant-numeric: tabular-nums; }
+.pagos-cuota-hora svg { flex: none; }
+.pagos-cuota-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.pagos-etiqueta { border-radius: 999px; padding: 1px 7px; background: var(--pag-suave); color: var(--color-on-surface); font-size: 10px; font-weight: 600; line-height: 16px; }
+.pagos-etiqueta--alerta { color: var(--color-error); }
+.pagos-pagar { display: inline-flex; height: 28px; flex: none; align-items: center; border: 1px solid var(--pag-borde); border-radius: 7px; padding: 0 11px; background: var(--pag-tarjeta); color: var(--color-on-surface); font-size: 12px; font-weight: 600; cursor: pointer; transition: background 150ms ease; }
+.pagos-pagar:hover { background: var(--pag-suave); }
+.pagos-pagar--principal { border-color: transparent; background: var(--color-action); color: var(--color-on-action); }
+.pagos-pagar--principal:hover { background: var(--color-action-hover); }
+
+/* Historial: una fila ancha y baja por pago, blanca con filete gris, en
+   orden de pago y repartida por año y tramo con un rótulo gris fino. */
+.pagos-buscar { display: flex; height: 28px; width: 300px; align-items: center; gap: 7px; border: 1px solid var(--pag-borde); border-radius: 7px; padding: 0 10px; background: var(--pag-tarjeta); color: var(--pag-secundario); }
+.pagos-buscar:focus-within { border-color: var(--color-primary); }
+.pagos-buscar input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--color-on-surface); font: inherit; font-size: 12px; outline: none; }
+.pagos-buscar input::placeholder { color: var(--pag-secundario); }
+.pagos-tramo + .pagos-tramo { margin-top: 18px; }
+.pagos-rotulo { margin: 0 0 8px; color: #6f6f6f; font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", sans-serif; font-size: 12px; font-weight: 400; line-height: 16px; }
+.dark .pagos-rotulo { color: var(--pag-secundario); }
+.pagos-movimientos { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pagos-movimiento { display: grid; min-height: 48px; grid-template-columns: 96px minmax(0, 1fr) 150px 130px 100px 64px; grid-template-areas: "fecha concepto metodo op monto recibo"; align-items: center; gap: 12px; border: 1px solid var(--pag-borde); border-radius: 8px; padding: 4px 8px 4px 16px; background: var(--pag-tarjeta); font-size: 13px; line-height: 19px; transition: background 150ms ease; }
+.pagos-movimiento:hover { background: color-mix(in srgb, var(--pag-suave) 45%, var(--pag-tarjeta)); }
+.pagos-movimiento-fecha { grid-area: fecha; color: var(--pag-secundario); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pagos-movimiento-concepto { grid-area: concepto; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.pagos-movimiento-metodo { display: inline-flex; grid-area: metodo; align-items: center; gap: 6px; color: var(--pag-secundario); font-size: 12px; white-space: nowrap; }
+.pagos-movimiento-metodo svg { flex: none; }
+.pagos-movimiento-op { grid-area: op; overflow: hidden; color: var(--pag-secundario); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.pagos-movimiento-monto { grid-area: monto; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pagos-movimiento-recibo { display: flex; grid-area: recibo; justify-content: flex-end; }
+.pagos-movimiento-esqueleto { display: block; height: 48px; border-radius: 8px; }
+
+@media (max-width: 1023px) {
+  .pagos-movimiento { grid-template-columns: 90px minmax(0, 1fr) 120px 96px 56px; grid-template-areas: "fecha concepto metodo monto recibo"; }
+  .pagos-movimiento-op { display: none; }
+}
+@media (max-width: 767px) {
+  .pagos-pagina { padding: 24px 16px 32px; }
+  .pagos-encabezado h1 { font-size: 30px; line-height: 38px; letter-spacing: -1px; }
+  .pagos-barra { margin-top: 24px; }
+  .pagos-buscar { width: 100%; }
+  .pagos-resumen { grid-template-columns: minmax(0, 1fr); }
+  .pagos-cifra + .pagos-cifra { border-top: 1px solid var(--pag-borde); border-left: 0; }
+  .pagos-movimiento { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "concepto monto recibo" "fecha metodo recibo"; row-gap: 0; padding: 8px 8px 8px 14px; }
+  .pagos-movimiento-metodo { justify-self: end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagos-movimiento, .pagos-pagar, .pagos-anio { transition: none; }
+}

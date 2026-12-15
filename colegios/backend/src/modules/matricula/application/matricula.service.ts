@@ -605,7 +605,14 @@ export class MatriculaService {
     }
   }
 
-  /** Traslada a otra sección: cierra la matrícula vigente y abre la nueva. */
+  /**
+   * Traslada a otra sección: cierra la matrícula vigente y abre la nueva.
+   *
+   * Es el mismo alumno que sigue en el colegio, así que lo que debe y su beca
+   * se van con él. Si se quedaran en la matrícula cerrada, la familia y caja
+   * dejarían de verlos —las dos miran la vigente— y la nueva volvería a emitir
+   * las mismas pensiones. Los pagos hechos se quedan donde se registraron.
+   */
   async trasladar(
     matriculaId: string,
     aulaDestinoId: string,
@@ -625,6 +632,21 @@ export class MatriculaService {
         alumnoId: actual.alumnoId,
         aulaId: aulaDestinoId,
       });
+
+      await gestor.query(
+        `UPDATE cargos SET matricula_id = $2, actualizado_en = now()
+          WHERE matricula_id = $1
+            AND estado IN ('pendiente', 'parcial', 'vencido')
+            AND eliminado_en IS NULL`,
+        [actual.id, nueva.id],
+      );
+      await gestor.query(
+        `UPDATE becas_asignadas SET matricula_id = $2, actualizado_en = now()
+          WHERE matricula_id = $1
+            AND eliminado_en IS NULL
+            AND (hasta IS NULL OR hasta >= current_date)`,
+        [actual.id, nueva.id],
+      );
 
       await this.publicador.publicar(
         evento(EVENTOS.MatriculaTrasladada, 'matricula', nueva.id, {

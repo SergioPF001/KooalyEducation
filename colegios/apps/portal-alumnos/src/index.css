@@ -599,6 +599,24 @@ body {
     0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
+/* Código de conducta del foro: el velo aparece y la ventana baja desde
+   arriba hasta su sitio. */
+.conducta-velo {
+  animation: conducta-velo 200ms ease-out;
+}
+.conducta-ventana {
+  animation: conducta-baja 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes conducta-velo {
+  from { opacity: 0; }
+}
+@keyframes conducta-baja {
+  from { opacity: 0; transform: translateY(-36px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conducta-velo, .conducta-ventana { animation: none; }
+}
+
 .dark .sombra-modal {
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.06),
@@ -934,4 +952,21 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
   .group:hover .reflejo-icono::after {
     animation: none;
   }
+}
+
+/* Menú de la cuenta: el nombre más marcado, las opciones en negro y un poco
+   más gruesas, y el hover en un azul suave en vez del gris cálido. «Cerrar
+   sesión» conserva su rojo. Va con `.portal-account-menu` delante para pesar
+   más que los estilos compartidos, que se cargan después. */
+.portal-account-menu .portal-account-identity p {
+  font-weight: 700;
+}
+.portal-account-menu .portal-account-option {
+  font-weight: 500;
+}
+.portal-account-menu .portal-account-option:not(.portal-account-option--danger) {
+  color: var(--portal-nav-text);
+}
+.portal-account-menu .portal-account-option:not(.portal-account-option--danger):hover {
+  background: var(--color-primary-container);
 }

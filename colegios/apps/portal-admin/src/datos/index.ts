@@ -1876,9 +1876,11 @@ export function useAccionesPagos() {
 
   const crearMedio = useCallback((nombre: string) => api.crearMedioPago(nombre), [])
   const eliminarMedio = useCallback((id: string) => api.eliminarMedioPago(id), [])
+  const anularPago = useCallback((id: string) => api.anularPago(id), [])
 
   return {
     registrar,
+    anularPago,
     crearMedio,
     eliminarMedio,
     asignarCargo,

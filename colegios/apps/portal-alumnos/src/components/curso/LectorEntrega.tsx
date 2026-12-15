@@ -302,15 +302,17 @@ export default function LectorEntrega({ entrega }: { entrega: Entrega }) {
                   type="button"
                   onClick={() => setMenuAbierto(v => !v)}
                   aria-label="Más opciones"
+                  aria-haspopup="menu"
                   aria-expanded={menuAbierto}
                   className="flex h-8 w-8 items-center justify-center rounded-[7px] border border-outline-variant bg-surface text-on-surface outline-none hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <MoreVertical size={17} />
                 </button>
                 {menuAbierto && (
-                  <div className="absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-outline-variant bg-surface p-1.5 shadow-lg">
+                  <div role="menu" aria-label="Más opciones" className="absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-outline-variant bg-surface p-1.5 shadow-lg">
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         setReentregando(true);
                         setMenuAbierto(false);

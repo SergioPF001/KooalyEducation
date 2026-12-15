@@ -1,0 +1,3 @@
+@import '../../colegios/apps/portal-admin/src/index.css';
+@source '../../colegios/apps/portal-admin/src';
+@source './admin.tsx';

@@ -118,3 +118,15 @@ export function etapaDe(solicitud: EstadoSolicitud, suscripcion?: EstadoSuscripc
   if (solicitud === 'en_revision') return 1
   return solicitud === 'aprobada' ? 2 : 1
 }
+
+/** «K001-000123»: serie y correlativo del comprobante. */
+export const numeroComprobante = (n: number) => `K001-${String(n).padStart(6, '0')}`
+
+/** La dirección de inicio de sesión de un portal ya entregado. */
+export const loginDelPortal = (url: string) => {
+  try {
+    return new URL('/login', url).toString()
+  } catch {
+    return url
+  }
+}

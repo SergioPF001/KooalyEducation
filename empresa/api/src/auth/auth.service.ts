@@ -9,6 +9,8 @@ import { hash, verify } from '@node-rs/argon2';
 import { Bd } from '../bd/bd.service';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
+import { BloqueoIngreso } from './bloqueo';
+import { verificarAccesoGoogle } from './google';
 import { huella, nuevoToken, type Rol, type Usuario } from './sesion';
 
 interface FilaUsuario extends Usuario {
@@ -27,8 +29,14 @@ export class AuthService {
   constructor(
     private readonly bd: Bd,
     private readonly correo: CorreoService,
+    private readonly bloqueo: BloqueoIngreso,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  /** El ID de cliente de Google, si el ingreso con Google está habilitado. */
+  get googleClienteId(): string | null {
+    return this.config.GOOGLE_CLIENT_ID?.trim() || null;
+  }
 
   get diasSesion() {
     return this.config.SESION_DIAS;
@@ -54,6 +62,11 @@ export class AuthService {
 
   async registrar(datos: { nombre: string; email: string; telefono?: string; contrasena: string }) {
     const usuario = await this.crearUsuario({ ...datos, rol: 'cliente' });
+    this.bienvenida(usuario);
+    return usuario;
+  }
+
+  private bienvenida(usuario: Usuario) {
     void this.correo.enviar('bienvenida', usuario.email, {
       asunto: 'Bienvenido a Kooaly',
       titulo: `Hola, ${usuario.nombre.split(' ')[0]}`,
@@ -63,16 +76,67 @@ export class AuthService {
       ],
       boton: { texto: 'Completar mi solicitud', url: `${this.config.URL_WEB}/` },
     });
-    return usuario;
   }
 
-  async ingresar(email: string, contrasena: string): Promise<Usuario> {
+  /**
+   * Ingreso (o registro) con una cuenta de Google ya verificada.
+   *
+   * Se busca primero por el `sub` de Google; si no, por el correo —que Google
+   * verificó— y se vincula. Si no hay cuenta, se crea una de cliente con una
+   * contraseña aleatoria que nadie conoce: podrá definir una con «¿Olvidaste
+   * tu contraseña?».
+   */
+  async ingresarConGoogle(token: string): Promise<{ usuario: Usuario; nuevo: boolean }> {
+    const clienteId = this.googleClienteId;
+    if (!clienteId) throw new BadRequestException('El ingreso con Google no está habilitado');
+    const google = await verificarAccesoGoogle(token, clienteId);
+
+    const fila = await this.bd.uno<Usuario & { activo: boolean; google_sub: string | null }>(
+      `SELECT id, email, nombre, telefono, rol, activo, google_sub FROM usuarios
+        WHERE google_sub = $1 OR email = $2
+        ORDER BY (google_sub = $1) DESC NULLS LAST LIMIT 1`,
+      [google.sub, google.email],
+    );
+    if (fila) {
+      if (!fila.activo) throw new UnauthorizedException('Esta cuenta está desactivada');
+      if (fila.google_sub && fila.google_sub !== google.sub) {
+        throw new ConflictException('Ese correo ya está vinculado a otra cuenta de Google');
+      }
+      await this.bd.ejecutar(`UPDATE usuarios SET google_sub = $2, ultimo_acceso = now() WHERE id = $1`, [
+        fila.id,
+        google.sub,
+      ]);
+      const { activo: _a, google_sub: _g, ...usuario } = fila;
+      return { usuario, nuevo: false };
+    }
+
+    const nombre = google.nombre && google.nombre.length >= 3 ? google.nombre : google.email.split('@')[0];
+    const usuario = await this.crearUsuario({
+      nombre,
+      email: google.email,
+      contrasena: nuevoToken(),
+      rol: 'cliente',
+    });
+    await this.bd.ejecutar(`UPDATE usuarios SET google_sub = $2, ultimo_acceso = now() WHERE id = $1`, [
+      usuario.id,
+      google.sub,
+    ]);
+    this.bienvenida(usuario);
+    return { usuario, nuevo: true };
+  }
+
+  async ingresar(email: string, contrasena: string, ip?: string): Promise<Usuario> {
+    this.bloqueo.exigirLibre(ip, email);
     const fila = await this.bd.uno<FilaUsuario>(
       `SELECT id, email, nombre, telefono, rol, hash_contrasena, activo FROM usuarios WHERE email = $1`,
       [email],
     );
     const valida = await verify(fila?.hash_contrasena ?? (await ficticia()), contrasena).catch(() => false);
-    if (!fila || !valida) throw new UnauthorizedException('Correo o contraseña incorrectos');
+    if (!fila || !valida) {
+      this.bloqueo.registrarFallo(ip, email);
+      throw new UnauthorizedException('Correo o contraseña incorrectos');
+    }
+    this.bloqueo.limpiar(ip, email);
     if (!fila.activo) throw new UnauthorizedException('Esta cuenta está desactivada');
     await this.bd.ejecutar(`UPDATE usuarios SET ultimo_acceso = now() WHERE id = $1`, [fila.id]);
     return { id: fila.id, email: fila.email, nombre: fila.nombre, telefono: fila.telefono, rol: fila.rol };
@@ -110,6 +174,37 @@ export class AuthService {
     }
     const { sesion_id, refrescar: _r, ...usuario } = fila;
     return { usuario, sesionId: sesion_id };
+  }
+
+  /** Los datos de la cuenta para «Mi cuenta». */
+  async cuenta(id: string) {
+    return this.bd.uno(
+      `SELECT id, email, nombre, telefono, rol, creado_en, ultimo_acceso, google_sub IS NOT NULL AS google
+         FROM usuarios WHERE id = $1`,
+      [id],
+    );
+  }
+
+  /** Las sesiones abiertas de la cuenta, la actual primero. */
+  sesiones(usuarioId: string, actual: string) {
+    return this.bd.consultar(
+      `SELECT id, ip, agente, creado_en, ultimo_uso, expira_en, id = $2 AS actual
+         FROM sesiones WHERE usuario_id = $1 AND expira_en > now()
+        ORDER BY (id = $2) DESC, ultimo_uso DESC`,
+      [usuarioId, actual],
+    );
+  }
+
+  async cerrarSesionPropia(usuarioId: string, sesionId: string) {
+    const n = await this.bd.ejecutar(`DELETE FROM sesiones WHERE id = $1 AND usuario_id = $2`, [
+      sesionId,
+      usuarioId,
+    ]);
+    if (!n) throw new BadRequestException('Esa sesión ya no está abierta');
+  }
+
+  async cerrarOtrasSesiones(usuarioId: string, actual: string) {
+    return this.bd.ejecutar(`DELETE FROM sesiones WHERE usuario_id = $1 AND id <> $2`, [usuarioId, actual]);
   }
 
   async cerrarSesion(sesionId: string) {

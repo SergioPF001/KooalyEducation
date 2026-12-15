@@ -1,7 +1,7 @@
 import AccountMenu from './AccountMenu'
 import { LogoSidebar, MarcaSidebar } from '@kooaly/api'
-import { api, PanelNexa, SeccionNexa, useConsulta } from '@kooaly/api'
-import { useState, useEffect } from 'react'
+import { api, PanelNexa, SeccionNexa, TooltipRail, useConsulta } from '@kooaly/api'
+import { useState, useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   Book,
@@ -84,6 +84,7 @@ export default function Sidebar() {
     : sections
   const [isExpanded, setIsExpanded] = useState(globalIsExpanded)
   const [cursosAbierto, setCursosAbierto] = useState(globalCursosAbierto)
+  const rail = useRef<HTMLElement>(null)
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sidebar-w', isExpanded ? '16rem' : '55px')
@@ -110,6 +111,7 @@ export default function Sidebar() {
   return (
     <>
       <aside
+        ref={rail}
         data-expanded={isExpanded}
         className={`portal-sidebar sticky left-0 top-0 z-40 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-outline-variant bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[width] md:flex ${EASE} ${
           isExpanded ? 'w-64' : 'w-[55px]'
@@ -198,7 +200,7 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={abrirRail}
-                title="Cursos"
+                data-tooltip="Cursos"
                 aria-label="Cursos"
                 className="portal-sidebar-link group flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary"
               >
@@ -211,9 +213,13 @@ export default function Sidebar() {
 
         <div className="portal-sidebar-footer">
           <AccountMenu expandido={isExpanded} />
-          <AnimatedThemeToggler className="portal-sidebar-theme" duration={500} />
+          <AnimatedThemeToggler className="portal-sidebar-theme" duration={500} data-tooltip="Cambiar tema" />
         </div>
       </aside>
+
+      {/* Contraído, cada icono muestra su nombre en un globo negro al pasar
+          el mouse o al llegar con el teclado. */}
+      <TooltipRail contenedor={rail} activo={!isExpanded} />
 
       {/* El chat de Nexa: entre el rail y la página, a la que empuja
           a la derecha al abrirse. */}
@@ -353,7 +359,7 @@ function RailLink({ item, expanded }: { item: NavItem; expanded: boolean }) {
   return (
     <NavLink
       to={to}
-      title={expanded ? undefined : label}
+      data-tooltip={expanded ? undefined : label}
       aria-label={label}
       className={({ isActive }) =>
         `portal-sidebar-link group flex shrink-0 items-center rounded-[10px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${

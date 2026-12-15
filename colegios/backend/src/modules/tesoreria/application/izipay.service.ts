@@ -490,14 +490,16 @@ interface Intento {
 }
 
 /** `kr-answer` y `kr-hash` tal como los manda Izipay. */
-function leerRespuesta(cuerpo: Record<string, unknown>): {
+function leerRespuesta(cuerpo: Record<string, unknown> | undefined): {
   respuesta: RespuestaIzipay;
   crudo: string;
   firma: string;
 } {
-  const crudo = cuerpo['kr-answer'];
-  const firma = cuerpo['kr-hash'];
-  const algoritmo = cuerpo['kr-hash-algorithm'];
+  /* Ruta pública: sin cuerpo, Express deja `undefined` y esto era un 500 que
+     cualquiera podía provocar. */
+  const crudo = cuerpo?.['kr-answer'];
+  const firma = cuerpo?.['kr-hash'];
+  const algoritmo = cuerpo?.['kr-hash-algorithm'];
   if (typeof crudo !== 'string' || typeof firma !== 'string') {
     throw new DatosInvalidos('Faltan kr-answer o kr-hash');
   }

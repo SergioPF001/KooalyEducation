@@ -98,12 +98,15 @@ function Anuncio({ anuncioId }: { anuncioId: string }) {
         <div className="flex flex-col gap-3">
           {bloques.map((bloque, i) =>
             bloque.tipo === "texto" ? (
-              <p
+              /* `div` y no `p`: el texto con enlaces arma sus propios bloques
+                 (y el reproductor de un vídeo enlazado), que dentro de un
+                 párrafo son HTML inválido. */
+              <div
                 key={`texto-${i}`}
                 className="whitespace-pre-line text-[15px] leading-6 text-on-surface"
               >
                 <TextoConEnlaces texto={bloque.texto} />
-              </p>
+              </div>
             ) : (
               <VistaPreviaArchivo
                 key={bloque.archivoId}

@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const api = env.EMPRESA_API_URL || 'http://localhost:3100'
   return {
+    // En producción el panel comparte dominio con la landing y vive bajo una ruta (`/panel/`).
+    base: env.VITE_BASE || '/',
     plugins: [tailwindcss(), react()],
     server: {
       port: 5178,

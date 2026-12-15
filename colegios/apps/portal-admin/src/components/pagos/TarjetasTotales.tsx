@@ -27,6 +27,10 @@ export default function TarjetasTotales() {
   const ultimo = puntos.at(-1)
   const anio = recaudado.reduce((total, v) => total + v, 0)
   const mesesConCobros = recaudado.filter(v => v > 0).length
+  /* Lo vencido se arrastra: lo que venció en agosto y nadie pagó sigue
+     vencido en diciembre. Mirar solo el último mes decía «ningún cargo
+     vencido» con meses enteros sin cobrar. */
+  const vencidoTotal = vencido.reduce((total, v) => total + v, 0)
 
   const totales: Total[] = [
     {
@@ -68,9 +72,11 @@ export default function TarjetasTotales() {
     {
       id: 'vencido',
       etiqueta: 'Vencido',
-      valor: soles(ultimo?.vencido ?? 0),
-      nota: ultimo?.vencido ? 'Pasada la fecha de pago' : 'Ningún cargo vencido',
-      ...variacion(vencido),
+      valor: soles(vencidoTotal),
+      nota: vencidoTotal > 0 ? 'Pasada la fecha de pago' : 'Ningún cargo vencido',
+      /* Es un acumulado, no el dato de un mes: sin variación. */
+      delta: '—',
+      tendencia: 'igual',
       trazo: 'stroke-chart-2',
       relleno: 'fill-chart-2/10',
       chispa: vencido,

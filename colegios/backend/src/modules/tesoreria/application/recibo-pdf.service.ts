@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { degrees, PDFDocument, PDFPage, PDFFont, rgb, type RGB } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { degrees, PDFDocument, rgb, type PDFFont, type RGB } from 'pdf-lib';
 import {
   BASE_DE_DATOS,
   type BaseDeDatos,
@@ -11,10 +14,11 @@ import {
   type AlmacenArchivos,
 } from '../../archivos/domain/almacen';
 
-type DatosRecibo = {
+export type DatosRecibo = {
   codigo: string;
   tipo: 'boleta' | 'factura';
   emitidoEn: Date;
+  pagadoEn: Date;
   monto: string;
   referencia: string | null;
   medio: string;
@@ -24,6 +28,7 @@ type DatosRecibo = {
   alumnoDocumento: string | null;
   alumnoDireccion: string | null;
   aula: string;
+  ciclo: number;
   institucion: string;
   codigoModular: string | null;
   ruc: string | null;
@@ -37,13 +42,33 @@ type DatosRecibo = {
   logoMime: 'image/png' | 'image/jpeg' | null;
 };
 
-type LogoInstitucional = {
+export type LogoInstitucional = {
   contenido: Uint8Array;
   mime: 'image/png' | 'image/jpeg';
 };
 
+/* Plus Jakarta Sans, la tipografía de los portales y del comprobante de
+   Kooaly (licencia SIL OFL, en assets/fuentes). Desde src/ y desde dist/ la
+   carpeta assets queda cuatro niveles arriba. Se lee la primera vez que se
+   compone un recibo, no al arrancar el servidor. */
+const FUENTES = join(__dirname, '..', '..', '..', '..', 'assets', 'fuentes');
+let tipografia: { normal: Buffer; negrita: Buffer } | null = null;
+function fuentes() {
+  tipografia ??= {
+    normal: readFileSync(join(FUENTES, 'PlusJakartaSans_400Regular.ttf')),
+    negrita: readFileSync(join(FUENTES, 'PlusJakartaSans_700Bold.ttf')),
+  };
+  return tipografia;
+}
+
 /**
- * Factura de un comprobante individual.
+ * Comprobante de un pago de la familia.
+ *
+ * Tiene el mismo diseño que el comprobante del panel de Kooaly
+ * (empresa/api/src/facturas/facturas.ts): A4 blanco, Plus Jakarta Sans, el
+ * logo y el número arriba, el emisor y el estudiante en bloques grises, el
+ * detalle con su cabecera gris, el total a la derecha y los datos del pago
+ * debajo. Aquí el emisor es la institución.
  *
  * El documento se compone al descargarlo: toma la identidad vigente de la
  * institución, por lo que un cambio de logo, soporte o domicilio del panel
@@ -63,278 +88,13 @@ export class ReciboPdfService {
     const datos = await this.datos(comprobanteId, institucionId);
     if (!datos) throw new NoEncontrado('el comprobante', comprobanteId);
 
-    const pdf = await PDFDocument.create();
-    pdf.setTitle(`Invoice ${datos.codigo}`);
-    pdf.setAuthor(datos.institucion);
-    pdf.setSubject('Comprobante de pago escolar');
-    pdf.setCreator('Kooaly');
-
-    const pagina = pdf.addPage([612, 792]);
-    const regular = await pdf.embedFont('Helvetica');
-    const negrita = await pdf.embedFont('Helvetica-Bold');
-    const color = rgb(0.12, 0.36, 0.86);
-    const tinta = rgb(0.16, 0.24, 0.39);
-    const secundaria = rgb(0.4, 0.47, 0.61);
-    const etiquetaClara = rgb(0.62, 0.68, 0.78);
-    const tenue = rgb(0.92, 0.94, 0.97);
-    const blanco = rgb(1, 1, 1);
-    const dinero = formatoMoneda(datos.monto);
-    const fecha = new Intl.DateTimeFormat('es-PE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'America/Lima',
-    }).format(datos.emitidoEn);
-
-    /* El blanco no es plano: dos veladuras del color institucional enmarcan
-       la hoja sin competir con la lectura, como la factura de referencia. */
-    pagina.drawRectangle({
-      x: 0,
-      y: 0,
-      width: 612,
-      height: 792,
-      color: blanco,
-    });
-    dibujarMancha(pagina, 644, 818, color);
-    dibujarMancha(pagina, -42, -46, color);
-
-    await this.dibujarEncabezado(
-      pdf,
-      pagina,
-      datos,
-      regular,
-      negrita,
-      color,
-      tinta,
-      secundaria,
-      etiquetaClara,
-      fecha,
-    );
-
-    const tablaY = 336;
-    etiqueta(pagina, 'DESCRIPCIÓN', 72, tablaY + 10, negrita, etiquetaClara);
-    textoDerecha(
-      pagina,
-      'IMPORTE',
-      540,
-      tablaY + 10,
-      negrita,
-      etiquetaClara,
-      8,
-    );
-    linea(pagina, 72, tablaY - 2, 540, tablaY - 2, tenue);
-
-    const itemY = tablaY - 24;
-    texto(
-      pagina,
-      limitar(datos.concepto ?? 'Pago recibido', 58),
-      72,
-      itemY,
-      regular,
-      secundaria,
-      10.5,
-    );
-    if (datos.referencia) {
-      texto(
-        pagina,
-        limitar(datos.referencia, 72),
-        72,
-        itemY - 14,
-        regular,
-        secundaria,
-        8.5,
-      );
-    }
-    textoDerecha(pagina, dinero, 540, itemY, regular, secundaria, 10.5);
-    const finalTablaY = datos.referencia ? itemY - 27 : itemY - 18;
-    linea(pagina, 72, finalTablaY, 540, finalTablaY, tenue);
-
-    const totalX = 315;
-    const subtotalY = finalTablaY - 26;
-    filaTotal(
-      pagina,
-      'Subtotal',
-      dinero,
-      totalX,
-      subtotalY,
-      regular,
-      secundaria,
-      tenue,
-    );
-    filaTotal(
-      pagina,
-      'Impuestos (0%)',
-      formatoMoneda(0),
-      totalX,
-      subtotalY - 22,
-      regular,
-      secundaria,
-      tenue,
-    );
-    filaTotal(
-      pagina,
-      'Total',
-      dinero,
-      totalX,
-      subtotalY - 44,
-      regular,
-      secundaria,
-      tenue,
-    );
-
-    if (datos.correoSoporte || datos.telefonoSoporte) {
-      textoSegmentado(
-        pagina,
-        [
-          {
-            valor: datos.correoSoporte
-              ? 'Para cualquier duda sobre esta factura, puede enviar un correo a '
-              : 'Para cualquier duda sobre esta factura, puede llamar al ',
-            color: tinta,
-          },
-          ...(datos.correoSoporte
-            ? [{ valor: datos.correoSoporte, color }]
-            : []),
-          ...(datos.correoSoporte && datos.telefonoSoporte
-            ? [{ valor: ' o llamar al ', color: tinta }]
-            : []),
-          ...(datos.telefonoSoporte
-            ? [{ valor: datos.telefonoSoporte, color }]
-            : []),
-          { valor: '.', color: tinta },
-        ],
-        72,
-        90,
-        468,
-        regular,
-        10.2,
-        15,
-      );
-    } else {
-      textoEnvuelto(
-        pagina,
-        'Para cualquier duda sobre esta factura, comuníquese con la institución.',
-        72,
-        90,
-        468,
-        regular,
-        tinta,
-        10.2,
-        15,
-      );
-    }
-
-    if (datos.anulado) {
-      pagina.drawText('ANULADO', {
-        x: 164,
-        y: 342,
-        size: 48,
-        font: negrita,
-        color: rgb(0.82, 0.16, 0.2),
-        opacity: 0.16,
-        rotate: degrees(25),
-      });
-    }
-
     return {
       nombre: `${datos.tipo}-${datos.codigo}.pdf`.replace(
         /[^a-zA-Z0-9._-]/g,
         '_',
       ),
-      contenido: await pdf.save(),
+      contenido: await componerRecibo(datos, await this.cargarLogo(datos)),
     };
-  }
-
-  private async dibujarEncabezado(
-    pdf: PDFDocument,
-    pagina: PDFPage,
-    datos: DatosRecibo,
-    regular: PDFFont,
-    negrita: PDFFont,
-    color: RGB,
-    tinta: RGB,
-    secundaria: RGB,
-    etiquetaClara: RGB,
-    fecha: string,
-  ): Promise<void> {
-    const logo = await this.cargarLogo(datos);
-    if (logo) {
-      const imagen =
-        logo.mime === 'image/png'
-          ? await pdf.embedPng(logo.contenido)
-          : await pdf.embedJpg(logo.contenido);
-      const escala = Math.min(66 / imagen.width, 66 / imagen.height);
-      pagina.drawImage(imagen, {
-        x: 72,
-        y: 666,
-        width: imagen.width * escala,
-        height: imagen.height * escala,
-      });
-    } else {
-      pagina.drawRectangle({ x: 72, y: 666, width: 60, height: 60, color });
-      pagina.drawText(datos.institucion.slice(0, 1).toUpperCase(), {
-        x: 91,
-        y: 684,
-        size: 28,
-        font: negrita,
-        color: rgb(1, 1, 1),
-      });
-    }
-
-    const emisor = [
-      datos.institucion,
-      datos.codigoModular ? `Registro: ${datos.codigoModular}` : null,
-      datos.ruc ? `RUC: ${datos.ruc}` : null,
-      datos.correoSoporte,
-      datos.telefonoSoporte,
-      datos.direccionFiscal,
-      datos.pais,
-    ].filter((v): v is string => Boolean(v));
-    let yEmisor = 645;
-    emisor.forEach((valor, indice) => {
-      texto(
-        pagina,
-        limitar(valor, 42),
-        72,
-        yEmisor,
-        indice === 0 ? negrita : regular,
-        indice === 0 ? tinta : tinta,
-        indice === 0 ? 12.2 : 9.8,
-      );
-      yEmisor -= indice === 0 ? 20 : 14;
-    });
-
-    textoDerecha(pagina, 'Invoice', 540, 702, negrita, color, 30);
-    textoDerecha(pagina, fecha, 540, 668, negrita, tinta, 14);
-    textoDerecha(pagina, `#${datos.codigo}`, 540, 647, negrita, tinta, 13);
-    textoDerecha(pagina, 'Facturado a:', 540, 610, regular, etiquetaClara, 8);
-
-    const pagador = [
-      datos.alumno,
-      datos.alumnoDocumento ? `Documento: ${datos.alumnoDocumento}` : null,
-      datos.alumnoTelefono ? `Teléfono: ${datos.alumnoTelefono}` : null,
-      datos.alumnoEmail,
-      datos.alumnoDireccion,
-      datos.pais ?? 'Perú',
-      datos.aula ? `Aula: ${datos.aula}` : null,
-      `Medio de pago: ${datos.medio}`,
-    ].filter((v): v is string => Boolean(v));
-    let yPagador = 594;
-    pagador.forEach((valor, indice) => {
-      const lineas = dividirTexto(valor, indice === 0 ? 33 : 43);
-      for (const lineaTexto of lineas) {
-        textoDerecha(
-          pagina,
-          lineaTexto,
-          540,
-          yPagador,
-          indice === 0 ? negrita : regular,
-          indice === 0 ? tinta : secundaria,
-          indice === 0 ? 10 : 9,
-        );
-        yPagador -= 13;
-      }
-    });
   }
 
   private async datos(
@@ -343,12 +103,14 @@ export class ReciboPdfService {
   ): Promise<DatosRecibo | null> {
     const fila = await this.bd.uno<DatosRecibo>(
       `SELECT cp.serie || '-' || LPAD(cp.numero::text, 6, '0') AS codigo, cp.tipo,
-              cp.emitido_en AS "emitidoEn", p.monto, p.referencia, mp.nombre AS medio,
+              cp.emitido_en AS "emitidoEn", p.pagado_en AS "pagadoEn",
+              p.monto, p.referencia, mp.nombre AS medio,
               concat_ws(' ', u.nombres, u.apellidos) AS alumno,
               u.email::text AS "alumnoEmail", u.telefono AS "alumnoTelefono",
               u.doc_numero AS "alumnoDocumento",
               COALESCE(al.direccion, ap.direccion) AS "alumnoDireccion",
-              g.nombre || ' ' || au.letra AS aula, i.nombre AS institucion,
+              g.nombre || ' ' || au.letra AS aula, an.anio AS ciclo,
+              i.nombre AS institucion,
               i.codigo_modular AS "codigoModular", i.ruc,
               i.direccion_fiscal AS "direccionFiscal", i.pais,
               i.correo_soporte AS "correoSoporte", i.telefono_soporte AS "telefonoSoporte",
@@ -406,149 +168,266 @@ export class ReciboPdfService {
   }
 }
 
-function formatoMoneda(valor: string | number): string {
+/** Separado del servicio para poder probarlo sin base de datos. */
+export async function componerRecibo(
+  d: DatosRecibo,
+  logo: LogoInstitucional | null,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Comprobante ${d.codigo}`);
+  doc.setAuthor(d.institucion);
+  doc.setSubject('Comprobante de pago escolar');
+  doc.setCreator('Kooaly');
+  const pagina = doc.addPage([595.28, 841.89]); // A4
+  doc.registerFontkit(fontkit);
+  // Solo se incrustan los glifos usados: el PDF sigue pesando unos KB.
+  const normal = await doc.embedFont(fuentes().normal, { subset: true });
+  const negrita = await doc.embedFont(fuentes().negrita, { subset: true });
+
+  const negro = rgb(0.067, 0.067, 0.067);
+  const gris = rgb(0.443, 0.443, 0.478);
+  const linea = rgb(0.894, 0.894, 0.906);
+  const M = 56; // margen
+  const ancho = 595.28 - M * 2;
+  const texto = (
+    t: string,
+    x: number,
+    y: number,
+    f: PDFFont,
+    tam: number,
+    color: RGB = negro,
+  ) => pagina.drawText(t, { x, y, size: tam, font: f, color });
+  const derecha = (
+    t: string,
+    xFin: number,
+    y: number,
+    f: PDFFont,
+    tam: number,
+    color: RGB = negro,
+  ) => texto(t, xFin - f.widthOfTextAtSize(t, tam), y, f, tam, color);
+  const raya = (y: number) =>
+    pagina.drawLine({
+      start: { x: M, y },
+      end: { x: M + ancho, y },
+      thickness: 1,
+      color: linea,
+    });
+
+  const total = soles(d.monto);
+  const documento = d.tipo === 'factura' ? 'Factura' : 'Boleta';
+
+  // Cabecera: el logo de la institución —o su nombre— y el número.
+  if (logo) {
+    const imagen =
+      logo.mime === 'image/png'
+        ? await doc.embedPng(logo.contenido)
+        : await doc.embedJpg(logo.contenido);
+    const escala = Math.min(34 / imagen.height, 170 / imagen.width);
+    pagina.drawImage(imagen, {
+      x: M,
+      y: 766,
+      width: imagen.width * escala,
+      height: imagen.height * escala,
+    });
+  } else {
+    texto(recortar(d.institucion, negrita, 14, 280), M, 774, negrita, 14);
+  }
+  derecha('COMPROBANTE DE PAGO', M + ancho, 784, negrita, 13);
+  derecha(`${documento} ${d.codigo}`, M + ancho, 766, normal, 11, gris);
+
+  // Emisor: la institución.
+  let y = 736;
+  texto(recortar(d.institucion, negrita, 10, 300), M, y, negrita, 10);
+  for (const l of [
+    d.ruc ? `RUC ${d.ruc}` : null,
+    d.codigoModular ? `Código modular ${d.codigoModular}` : null,
+    d.direccionFiscal,
+    d.correoSoporte,
+    d.telefonoSoporte,
+  ].filter((v): v is string => Boolean(v))) {
+    y -= 14;
+    texto(recortar(l, normal, 9, 300), M, y, normal, 9, gris);
+  }
+  derecha(
+    `Emitido el ${fechaLarga(d.emitidoEn)}`,
+    M + ancho,
+    736,
+    normal,
+    9,
+    gris,
+  );
+
+  y -= 26;
+  raya(y);
+
+  // Estudiante.
+  y -= 24;
+  texto('ESTUDIANTE', M, y, negrita, 8, gris);
+  y -= 16;
+  texto(recortar(d.alumno, negrita, 11, ancho), M, y, negrita, 11);
+  for (const l of [
+    d.alumnoDocumento ? `Documento ${d.alumnoDocumento}` : null,
+    d.aula ? `Aula ${d.aula}` : null,
+    d.alumnoEmail,
+    d.alumnoDireccion,
+  ].filter((v): v is string => Boolean(v))) {
+    y -= 14;
+    texto(recortar(l, normal, 9, ancho), M, y, normal, 9, gris);
+  }
+
+  // Detalle.
+  y -= 34;
+  pagina.drawRectangle({
+    x: M,
+    y: y - 6,
+    width: ancho,
+    height: 22,
+    color: rgb(0.957, 0.957, 0.961),
+  });
+  texto('Descripción', M + 10, y, negrita, 9);
+  texto('Ciclo', M + 255, y, negrita, 9);
+  derecha('Importe', M + ancho - 10, y, negrita, 9);
+  y -= 28;
+  const lineas = partir(d.concepto ?? 'Pago recibido', normal, 10, 230);
+  lineas.forEach((l, i) => texto(l, M + 10, y - i * 13, normal, 10));
+  texto(
+    recortar(`${d.alumno}${d.aula ? ` · ${d.aula}` : ''}`, normal, 8.5, 235),
+    M + 10,
+    y - lineas.length * 13,
+    normal,
+    8.5,
+    gris,
+  );
+  texto(`Año escolar ${d.ciclo}`, M + 255, y, normal, 10);
+  derecha(total, M + ancho - 10, y, normal, 10);
+  y -= 18 + lineas.length * 13;
+  raya(y);
+
+  // Total.
+  y -= 26;
+  derecha('Total pagado', M + ancho - 110, y, normal, 10, gris);
+  derecha(total, M + ancho - 10, y, negrita, 13);
+  y -= 14;
+  derecha('Montos en soles (PEN)', M + ancho - 10, y, normal, 8, gris);
+
+  // Pago.
+  y -= 40;
+  texto('PAGO', M, y, negrita, 8, gris);
+  const filas: [string, string][] = [
+    ['Fecha de pago', fechaLarga(d.pagadoEn)],
+    ['Medio de pago', d.medio],
+    ...(d.referencia
+      ? ([['N.º de operación', d.referencia]] as [string, string][])
+      : []),
+  ];
+  for (const [k, v] of filas) {
+    y -= 16;
+    texto(k, M, y, normal, 9.5, gris);
+    texto(recortar(v, normal, 9.5, ancho - 120), M + 120, y, normal, 9.5);
+  }
+
+  // Pie.
+  pagina.drawLine({
+    start: { x: M, y: 92 },
+    end: { x: M + ancho, y: 92 },
+    thickness: 1,
+    color: linea,
+  });
+  texto(
+    recortar(
+      `Este documento acredita el pago realizado a ${d.institucion}.`,
+      normal,
+      8.5,
+      ancho - 90,
+    ),
+    M,
+    74,
+    normal,
+    8.5,
+    gris,
+  );
+  const contacto = [d.correoSoporte, d.telefonoSoporte]
+    .filter(Boolean)
+    .join(' · ');
+  texto(
+    recortar(
+      contacto
+        ? `Para cualquier duda, escribe o llama a la institución: ${contacto}.`
+        : 'Para cualquier duda, comunícate con la institución.',
+      normal,
+      8.5,
+      ancho - 90,
+    ),
+    M,
+    62,
+    normal,
+    8.5,
+    gris,
+  );
+  derecha('kooalyedu.com', M + ancho, 62, negrita, 8.5);
+
+  if (d.anulado) {
+    pagina.drawText('ANULADO', {
+      x: 150,
+      y: 380,
+      size: 56,
+      font: negrita,
+      color: rgb(0.82, 0.16, 0.2),
+      opacity: 0.14,
+      rotate: degrees(25),
+    });
+  }
+
+  return doc.save();
+}
+
+/** `S/ 450.00`, con espacio común: el no separable no siempre está en la fuente. */
+function soles(valor: string | number): string {
   return `S/ ${Number(valor).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-function limitar(valor: string, maximo: number): string {
-  const limpio = valor.replace(/\s+/g, ' ').trim();
-  return limpio.length > maximo ? `${limpio.slice(0, maximo - 1)}…` : limpio;
-}
-function etiqueta(
-  p: PDFPage,
-  valor: string,
-  x: number,
-  y: number,
-  fuente: PDFFont,
-  color: RGB,
-) {
-  p.drawText(valor, { x, y, size: 8, font: fuente, color });
-}
-function texto(
-  p: PDFPage,
-  valor: string,
-  x: number,
-  y: number,
-  fuente: PDFFont,
-  color: RGB,
-  size = 10,
-) {
-  p.drawText(valor, { x, y, size, font: fuente, color });
-}
-function textoDerecha(
-  p: PDFPage,
-  valor: string,
-  x: number,
-  y: number,
-  fuente: PDFFont,
-  color: RGB,
-  size = 10,
-) {
-  p.drawText(valor, {
-    x: x - fuente.widthOfTextAtSize(valor, size),
-    y,
-    size,
-    font: fuente,
-    color,
+
+/** «14 de diciembre de 2026», en la hora de Lima. */
+function fechaLarga(fecha: Date): string {
+  return new Date(fecha).toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Lima',
   });
 }
-function linea(
-  p: PDFPage,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  color: RGB,
-) {
-  p.drawLine({
-    start: { x: x1, y: y1 },
-    end: { x: x2, y: y2 },
-    thickness: 0.8,
-    color,
-  });
-}
-function filaTotal(
-  p: PDFPage,
-  etiquetaTotal: string,
-  valor: string,
-  x: number,
-  y: number,
+
+/** Recorta con «…» lo que no cabe en `ancho` puntos. */
+function recortar(
+  t: string,
   fuente: PDFFont,
-  color: RGB,
-  lineaColor: RGB,
-) {
-  texto(p, etiquetaTotal, x, y, fuente, color, 10.5);
-  textoDerecha(p, valor, 540, y, fuente, color, 10.5);
-  linea(p, x, y - 12, 540, y - 12, lineaColor);
+  tam: number,
+  ancho: number,
+): string {
+  const limpio = t.replace(/\s+/g, ' ').trim();
+  if (fuente.widthOfTextAtSize(limpio, tam) <= ancho) return limpio;
+  let corto = limpio;
+  while (corto && fuente.widthOfTextAtSize(`${corto}…`, tam) > ancho)
+    corto = corto.slice(0, -1);
+  return `${corto.trimEnd()}…`;
 }
-function dividirTexto(valor: string, maximo: number): string[] {
-  const palabras = valor.split(/\s+/);
+
+/** Parte un texto en líneas que caben en `ancho` puntos; tres como mucho. */
+function partir(
+  t: string,
+  fuente: PDFFont,
+  tam: number,
+  ancho: number,
+): string[] {
   const lineas: string[] = [];
-  let lineaActual = '';
-  for (const palabra of palabras) {
-    const candidata = lineaActual ? `${lineaActual} ${palabra}` : palabra;
-    if (candidata.length > maximo && lineaActual) {
-      lineas.push(lineaActual);
-      lineaActual = palabra;
-    } else lineaActual = candidata;
-  }
-  if (lineaActual) lineas.push(lineaActual);
-  return lineas.slice(0, 3);
-}
-function textoEnvuelto(
-  p: PDFPage,
-  valor: string,
-  x: number,
-  y: number,
-  ancho: number,
-  fuente: PDFFont,
-  color: RGB,
-  size: number,
-  alto: number,
-) {
-  const palabras = valor.split(/\s+/);
-  let lineaActual = '';
-  let fila = 0;
-  for (const palabra of palabras) {
-    const candidata = lineaActual ? `${lineaActual} ${palabra}` : palabra;
-    if (fuente.widthOfTextAtSize(candidata, size) > ancho && lineaActual) {
-      texto(p, lineaActual, x, y - fila * alto, fuente, color, size);
-      fila += 1;
-      lineaActual = palabra;
-    } else lineaActual = candidata;
-  }
-  if (lineaActual)
-    texto(p, lineaActual, x, y - fila * alto, fuente, color, size);
-}
-function textoSegmentado(
-  p: PDFPage,
-  segmentos: Array<{ valor: string; color: RGB }>,
-  x: number,
-  y: number,
-  ancho: number,
-  fuente: PDFFont,
-  size: number,
-  alto: number,
-) {
-  let cursorX = x;
-  let cursorY = y;
-  const limite = x + ancho;
-  for (const segmento of segmentos) {
-    const partes = segmento.valor.split(/(\s+)/).filter(Boolean);
-    for (const parte of partes) {
-      const medida = fuente.widthOfTextAtSize(parte, size);
-      if (cursorX !== x && cursorX + medida > limite) {
-        cursorX = x;
-        cursorY -= alto;
-      }
-      texto(p, parte, cursorX, cursorY, fuente, segmento.color, size);
-      cursorX += medida;
+  let actual = '';
+  for (const palabra of t.split(/\s+/)) {
+    const prueba = actual ? `${actual} ${palabra}` : palabra;
+    if (fuente.widthOfTextAtSize(prueba, tam) <= ancho) actual = prueba;
+    else {
+      if (actual) lineas.push(actual);
+      actual = palabra;
     }
   }
-}
-function dibujarMancha(p: PDFPage, x: number, y: number, color: RGB) {
-  /* Muchas veladuras de opacidad mínima simulan una mancha radial sin que
-     se perciba el borde de un círculo dibujado. */
-  for (let paso = 0; paso < 30; paso += 1) {
-    p.drawCircle({ x, y, size: 350 - paso * 8, color, opacity: 0.004 });
-  }
+  if (actual) lineas.push(actual);
+  return lineas.slice(0, 3);
 }

@@ -30,9 +30,9 @@ export class CronogramaManejador implements ManejadorEvento {
     const matriculaId = carga.matriculaId ?? evento.agregadoId;
     if (!matriculaId) return;
 
+    /* El año sale de la propia matrícula (su año lectivo), no del reloj. */
     const { generados } = await this.tesoreria.generarCronograma({
       matriculaId,
-      anio: new Date().getFullYear(),
     });
 
     if (generados > 0) {

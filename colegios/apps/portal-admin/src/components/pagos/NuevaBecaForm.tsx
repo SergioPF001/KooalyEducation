@@ -274,11 +274,13 @@ export default function NuevaBecaForm({
             </Campo>
 
             {sugerencias.length > 0 && (
-              <ul className="absolute z-10 mt-1 max-h-[168px] w-full overflow-y-auto rounded-[16px] border border-outline-variant bg-surface p-1 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.3)]">
+              <ul role="listbox" aria-label="Alumnos encontrados" className="absolute z-10 mt-1 max-h-[168px] w-full overflow-y-auto rounded-[16px] border border-outline-variant bg-surface p-1 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.3)]">
                 {sugerencias.map(alumno => (
-                  <li key={alumno.id}>
+                  <li key={alumno.id} role="none">
                     <button
                       type="button"
+                      role="option"
+                      aria-selected={alumno.id === alumnoId}
                       onClick={() => {
                         setAlumnoId(alumno.id)
                         setBusqueda(alumno.nombre)

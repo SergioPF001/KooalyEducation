@@ -1,60 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Banknote,
-  CalendarDays,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  Clock3,
   CreditCard,
-  Hourglass,
   Landmark,
   LoaderCircle,
   ScrollText,
   Search,
-  Clock,
-  TriangleAlert,
 } from 'lucide-react'
 import Sidebar from '../../components/layout/Sidebar'
 import TopNavBar from '../../components/layout/TopNavBar'
 import MobileNav from '../../components/layout/MobileNav'
-import PillOpciones from '../../components/ui/PillOpciones'
-import { api, EstadoCarga, useAhora, useRefrescoVisible, TITULO_PAGINA } from '@kooaly/api'
+import { api, Esqueleto, EstadoCarga, useAhora, useRefrescoVisible } from '@kooaly/api'
 import { CifraEsqueleto } from '../../components/esqueletos/Pantallas'
 import { useChild } from '../../context/child-context'
 import { useAnioActivo, useFormasDePago, usePagosDe } from '../../datos'
 import PagarCuota from '../../components/pagos/PagarCuota'
+import './pagos.css'
 
-type FilterType = 'all' | 'pending' | 'paid'
-
-const filterList = [
-  { id: 'all', label: 'Todos' },
-  { id: 'pending', label: 'Pendientes' },
-  { id: 'paid', label: 'Pagados' },
-] as const
-
-/** Estado de una cuota: define el glifo y el tono de la etiqueta. */
+/** Estado de una cuota: va escrito en la etiqueta de su tarjeta. */
 type EstadoCuota = 'Vencido' | 'Próximo' | 'Pendiente'
-
-const TONO_ESTADO: Record<
-  EstadoCuota,
-  { icono: typeof TriangleAlert; texto: string; pastilla: string }
-> = {
-  Vencido: {
-    icono: TriangleAlert,
-    texto: 'text-error',
-    pastilla: 'bg-error-container text-on-error-container',
-  },
-  Próximo: {
-    icono: Clock,
-    texto: 'text-warning',
-    pastilla: 'bg-warning-container text-on-warning-container',
-  },
-  Pendiente: {
-    icono: Hourglass,
-    texto: 'text-on-surface-variant',
-    pastilla: 'bg-surface-container text-on-surface-variant',
-  },
-}
 
 const METODO_ICONO: Record<string, typeof CreditCard> = {
   credit_card: CreditCard,
@@ -97,13 +63,13 @@ const ICONO_POR_MEDIO: Record<string, string> = {
   yape: 'payments',
 }
 
-const HISTORY_PAGE_SIZE_DEF = 5
-
-const HISTORY_PAGE_SIZE = HISTORY_PAGE_SIZE_DEF
-
-/** Cabecera de tabla: mismo rótulo corto y gris en las dos de la página. */
-const TH =
-  'border-b border-outline-variant bg-surface-container-low px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant'
+/**
+ * Los dos tramos en que el colegio parte el año para leer los pagos. Lo de
+ * enero a julio —la matrícula incluida— cae en el primero; desde agosto, en
+ * el segundo.
+ */
+const TRAMOS = ['Marzo – Agosto', 'Agosto – Diciembre'] as const
+const tramoDe = (fecha: Date) => (fecha.getMonth() < 7 ? 0 : 1)
 
 export default function PagosPage() {
   const ahora = useAhora()
@@ -193,6 +159,7 @@ export default function PagosPage() {
            vacía—, así que la clave es el identificador del pago. */
         id: p.id,
         estudiante: estudianteActivo,
+        pagadoEn: p.pagadoEn,
         date: fechaCorta(p.pagadoEn),
         year: String(new Date(p.pagadoEn).getFullYear()),
         description: p.concepto,
@@ -211,35 +178,45 @@ export default function PagosPage() {
   /** La cuota que se está pagando, con la ventana abierta. */
   const [pagando, setPagando] = useState<{ id: string; titulo: string; monto: string } | null>(null)
 
-  const [filter, setFilter] = useState<FilterType>('all')
   const [yearOpen, setYearOpen] = useState(false)
   const [year, setYear] = useState(years[0])
   const yearRef = useRef<HTMLDivElement>(null)
 
-  // Paginación del historial de pagos
-  const [historyPage, setHistoryPage] = useState(1)
   const [historySearch, setHistorySearch] = useState('')
   const [descargandoId, setDescargandoId] = useState<string | null>(null)
   const [errorRecibo, setErrorRecibo] = useState<string | null>(null)
+  /* En orden de pago: del primero al último, como se fueron haciendo. */
   const filteredHistory = useMemo(() => {
     const query = historySearch.trim().toLocaleLowerCase('es-PE')
-    if (!query) return historyPayments
-
-    return historyPayments.filter(payment =>
-      [payment.estudiante, payment.year, payment.description, payment.amount, String(payment.amountValue)]
-        .join(' ')
-        .toLocaleLowerCase('es-PE')
-        .includes(query)
-    )
+    const coinciden = query
+      ? historyPayments.filter(payment =>
+          [payment.estudiante, payment.year, payment.description, payment.amount, String(payment.amountValue)]
+            .join(' ')
+            .toLocaleLowerCase('es-PE')
+            .includes(query)
+        )
+      : historyPayments
+    return [...coinciden].sort((a, b) => a.pagadoEn.localeCompare(b.pagadoEn))
   }, [historyPayments, historySearch])
-  const historyTotalPages = Math.max(1, Math.ceil(filteredHistory.length / HISTORY_PAGE_SIZE))
-  const historyStart = (historyPage - 1) * HISTORY_PAGE_SIZE
-  const pagedHistory = filteredHistory.slice(historyStart, historyStart + HISTORY_PAGE_SIZE)
 
-  /* El filtro decide qué tablas se muestran: «pagados» esconde lo pendiente
-     y viceversa, que es lo que el rótulo promete. */
-  const mostrarPendientes = filter !== 'paid'
-  const mostrarHistorial = filter !== 'pending'
+  /* Repartidos por año y tramo: «2026 · Marzo – Agosto», «2026 · Agosto –
+     Diciembre». La lista ya viene en orden, así que cada tramo nuevo empieza
+     donde cambia la clave. */
+  const historialPorTramo = useMemo(() => {
+    const grupos: { clave: string; rotulo: string; pagos: typeof filteredHistory }[] = []
+    for (const pago of filteredHistory) {
+      const fecha = new Date(pago.pagadoEn)
+      const tramo = tramoDe(fecha)
+      const clave = `${fecha.getFullYear()}-${tramo}`
+      let grupo = grupos[grupos.length - 1]
+      if (!grupo || grupo.clave !== clave) {
+        grupo = { clave, rotulo: `${fecha.getFullYear()} · ${TRAMOS[tramo]}`, pagos: [] }
+        grupos.push(grupo)
+      }
+      grupo.pagos.push(pago)
+    }
+    return grupos
+  }, [filteredHistory])
 
   const pendientes = pendingPayments
 
@@ -258,12 +235,6 @@ export default function PagosPage() {
       document.removeEventListener('keydown', onKey)
     }
   }, [yearOpen])
-
-  /* Una búsqueda puede dejar la página actual fuera del resultado. Volver a
-     la primera evita una tabla aparentemente vacía cuando sí hay coincidencias. */
-  useEffect(() => {
-    setHistoryPage(1)
-  }, [historySearch])
 
   const descargarBoleta = async (pago: (typeof historyPayments)[number]) => {
     if (!pago.comprobanteId || descargandoId) return
@@ -308,115 +279,22 @@ export default function PagosPage() {
               />
             </div>
           )}
-          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-6 pb-10 pt-8 sm:px-7">
-            {/* ── Encabezado ───────────────────────────────────────── */}
-            <div className="flex max-w-[768px] flex-col gap-2">
-              <h1 className={TITULO_PAGINA}>Pensiones</h1>
-              <p className="text-base font-medium leading-6 text-on-surface-variant">
-                Lo que queda por pagar y el historial completo del ciclo académico.
-              </p>
+          <div className="pagos-pagina">
+            {/* ── Encabezado, como el de «Tu Horario» ──────────────── */}
+            <div className="pagos-encabezado">
+              <h1>Pagos</h1>
+              <p>Lo que queda por pagar y el historial completo del ciclo académico.</p>
             </div>
 
-            {/* ── Resumen ──────────────────────────────────────────── */}
-            <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <div className="flex flex-col justify-between rounded-xl bg-surface p-5">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <TriangleAlert
-                      size={18}
-                      strokeWidth={2}
-                      className="shrink-0 text-on-surface-variant"
-                    />
-                    <h2 className="text-[15px] font-bold leading-5 text-on-surface">Deuda total</h2>
-                  </div>
-                  <p className="mt-1 text-[13px] font-medium text-on-surface-variant">
-                    Monto pendiente de regularizar
-                  </p>
-                </div>
-                <p className="mt-6 text-4xl font-bold leading-none tracking-tight text-error">
-                  {enGris ? <CifraEsqueleto /> : soles(deudaTotal)}
-                </p>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-xl bg-surface p-5">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <Banknote
-                      size={18}
-                      strokeWidth={2}
-                      className="shrink-0 text-on-surface-variant"
-                    />
-                    <h2 className="text-[15px] font-bold leading-5 text-on-surface">
-                      Pagado en el año
-                    </h2>
-                  </div>
-                  <p className="mt-1 text-[13px] font-medium text-on-surface-variant">
-                    Ciclo académico {anioLectivo}
-                  </p>
-                </div>
-                <p className="mt-6 text-4xl font-bold leading-none tracking-tight text-on-surface">
-                  {enGris ? <CifraEsqueleto /> : soles(pagadoEnElAnio)}
-                </p>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-xl bg-surface p-5">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <CalendarDays
-                      size={18}
-                      strokeWidth={2}
-                      className="shrink-0 text-on-surface-variant"
-                    />
-                    <h2 className="text-[15px] font-bold leading-5 text-on-surface">
-                      Próximo vencimiento
-                    </h2>
-                  </div>
-                  <p className="mt-1 text-[13px] font-medium text-on-surface-variant">
-                    {proximo
-                      ? `${proximo.concepto}${proximo.mes ? ` — ${proximo.mes}` : ''}`
-                      : 'Nada pendiente'}
-                  </p>
-                </div>
-                <div className="mt-6">
-                  <p className="text-2xl font-bold leading-none tracking-tight text-on-surface">
-                    {enGris ? (
-                      <CifraEsqueleto className="h-7 w-32" />
-                    ) : proximo ? (
-                      proximo.fecha
-                    ) : (
-                      '—'
-                    )}
-                  </p>
-                  {proximo && (
-                    /* Rojo si ya venció y ámbar si está por vencer: el color
-                       tiene que decir lo mismo que el texto. */
-                    <span
-                      className={`mt-2.5 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        proximo.dias < 0
-                          ? 'bg-error-container text-error'
-                          : 'bg-warning-container text-on-warning-container'
-                      }`}
-                    >
-                      {proximo.dias < 0
-                        ? `Venció hace ${Math.abs(proximo.dias)} día${Math.abs(proximo.dias) === 1 ? '' : 's'}`
-                        : proximo.dias === 0
-                          ? 'Vence hoy'
-                          : `Vence en ${proximo.dias} día${proximo.dias === 1 ? '' : 's'}`}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* ── Filtros ──────────────────────────────────────────── */}
-            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* ── El año, con la línea gris debajo ─────────────────── */}
+            <div className="pagos-barra">
               <div ref={yearRef} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setYearOpen(p => !p)}
                   aria-haspopup="listbox"
                   aria-expanded={yearOpen}
-                  className="flex h-9 items-center gap-2 rounded-[7px] border border-outline-variant bg-surface px-3 text-[13px] font-medium text-on-surface outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary"
+                  className="pagos-anio"
                 >
                   {year}
                   <ChevronDown
@@ -441,7 +319,7 @@ export default function PagosPage() {
                           setYear(y)
                           setYearOpen(false)
                         }}
-                        className={`flex w-full items-center rounded-[10px] px-2.5 py-2 text-left text-sm outline-none transition-colors hover:bg-surface-container ${
+                        className={`flex w-full items-center rounded-[10px] px-2.5 py-2 text-left text-[13px] outline-none transition-colors hover:bg-surface-container ${
                           year === y ? 'font-semibold text-primary' : 'font-medium text-on-surface'
                         }`}
                       >
@@ -451,196 +329,162 @@ export default function PagosPage() {
                   </div>
                 )}
               </div>
-
-              <PillOpciones
-                opciones={filterList}
-                valor={filter}
-                onCambio={setFilter}
-                etiqueta="Filtrar pagos"
-                className="w-full sm:w-[300px]"
-              />
             </div>
 
-            {/* ── Pagos pendientes ─────────────────────────────────── */}
-            {mostrarPendientes && (
-              <section className="flex flex-col gap-3">
-                <h2 className="text-base font-bold leading-6 text-on-surface">Pagos pendientes</h2>
+            <div className="pagos-cuerpo">
+              {/* ── Resumen: una franja blanca con filete gris, en tres partes ── */}
+              <section className="pagos-resumen" aria-label="Resumen del estado de cuenta">
+                <div className="pagos-cifra">
+                  <span className="pagos-cifra-rotulo">Deuda total</span>
+                  <span className="pagos-cifra-valor text-error">
+                    {enGris ? <CifraEsqueleto className="h-6 w-28" /> : soles(deudaTotal)}
+                  </span>
+                  <span className="pagos-cifra-detalle">Monto pendiente de regularizar</span>
+                </div>
 
-                <div className="overflow-hidden rounded-xl bg-surface">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[840px] border-collapse text-left">
-                      <thead>
-                        <tr>
-                          <th scope="col" className={TH}>
-                            Mes / cuota
-                          </th>
-                          <th scope="col" className={TH}>
-                            Estudiante
-                          </th>
-                          <th scope="col" className={TH}>
-                            Monto
-                          </th>
-                          <th scope="col" className={TH}>
-                            Vencimiento
-                          </th>
-                          <th scope="col" className={TH}>
-                            Estado
-                          </th>
-                          <th scope="col" className={`${TH} text-right`}>
-                            Acción
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="text-sm">
-                        {pendientes.map((p, i) => {
-                          const tono = TONO_ESTADO[p.status]
-                          const Icono = tono.icono
-                          return (
-                            <tr
-                              key={p.id}
-                              className={`transition-colors hover:bg-surface-container-low ${
-                                i > 0 ? 'border-t border-outline-variant' : ''
-                              }`}
-                            >
-                              <td className="px-5 py-4">
-                                <div className="flex items-center gap-3">
-                                  <Icono
-                                    size={18}
-                                    strokeWidth={2}
-                                    className={`shrink-0 ${tono.texto}`}
-                                  />
-                                  <div>
-                                    <p className="font-semibold text-on-surface">{p.month}</p>
-                                    <p className="text-xs text-on-surface-variant">{p.quota}</p>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="px-5 py-4 font-medium text-on-surface">
-                                {p.estudiante}
-                              </td>
-                              <td className="px-5 py-4 font-semibold text-on-surface">
-                                {p.amount}
-                              </td>
-                              <td className="px-5 py-4 text-on-surface-variant">{p.due}</td>
-                              <td className="px-5 py-4">
-                                <span
-                                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${tono.pastilla}`}
-                                >
-                                  {p.status}
-                                </span>
-                              </td>
-                              <td className="px-5 py-4 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPagando({
-                                      id: p.id,
-                                      titulo: p.month === p.quota ? p.quota : `${p.quota} de ${p.month}`,
-                                      monto: p.amount,
-                                    })
-                                  }
-                                  className={
-                                    p.primaria
-                                      ? 'inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-action px-3 text-[13px] font-semibold text-on-action outline-none transition-colors hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-primary'
-                                      : 'inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-outline-variant px-3 text-[13px] font-medium text-on-surface outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary'
-                                  }
-                                >
-                                  {p.action}
-                                </button>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                <div className="pagos-cifra">
+                  <span className="pagos-cifra-rotulo">Pagado en el año</span>
+                  <span className="pagos-cifra-valor">
+                    {enGris ? <CifraEsqueleto className="h-6 w-28" /> : soles(pagadoEnElAnio)}
+                  </span>
+                  <span className="pagos-cifra-detalle">Ciclo académico {anioLectivo}</span>
+                </div>
+
+                <div className="pagos-cifra">
+                  <span className="pagos-cifra-rotulo">Próximo vencimiento</span>
+                  <span className="pagos-cifra-valor">
+                    {enGris ? (
+                      <CifraEsqueleto className="h-6 w-28" />
+                    ) : proximo ? (
+                      proximo.fecha
+                    ) : (
+                      '—'
+                    )}
+                  </span>
+                  <span className="pagos-cifra-detalle">
+                    {proximo
+                      ? `${proximo.concepto}${proximo.mes ? ` — ${proximo.mes}` : ''}`
+                      : 'Nada pendiente'}
+                    {proximo && !enGris && (
+                      <span className={`pagos-etiqueta${proximo.dias < 0 ? ' pagos-etiqueta--alerta' : ''}`}>
+                        {proximo.dias < 0
+                          ? `Venció hace ${Math.abs(proximo.dias)} día${Math.abs(proximo.dias) === 1 ? '' : 's'}`
+                          : proximo.dias === 0
+                            ? 'Vence hoy'
+                            : `Vence en ${proximo.dias} día${proximo.dias === 1 ? '' : 's'}`}
+                      </span>
+                    )}
+                  </span>
                 </div>
               </section>
-            )}
 
-            {/* ── Historial ────────────────────────────────────────── */}
-            {mostrarHistorial && (
-              <section className="flex flex-col gap-3">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <h2 className="text-base font-bold leading-6 text-on-surface">
-                    Historial de pagos
-                  </h2>
-                  <label className="flex h-9 w-full items-center gap-2 rounded-full border border-outline-variant bg-surface px-3.5 shadow-xs transition-colors focus-within:border-primary sm:max-w-[340px]">
-                    <Search size={14} strokeWidth={1.5} className="shrink-0 text-on-surface-variant" />
+              {/* ── Pagos pendientes: una tarjeta por cuota ──────────── */}
+              <section aria-labelledby="pagos-pendientes">
+                  <div className="pagos-seccion-titulo">
+                    <h2 id="pagos-pendientes">Pagos pendientes</h2>
+                    {!enGris && <small>{pendientes.length}</small>}
+                  </div>
+
+                  {enGris ? (
+                    <div className="pagos-cuotas">
+                      <Esqueleto className="pagos-esqueleto" />
+                      <Esqueleto className="pagos-esqueleto" />
+                      <Esqueleto className="pagos-esqueleto" />
+                    </div>
+                  ) : pendientes.length === 0 ? (
+                    <p className="pagos-vacia">No hay pagos pendientes: todo está al día.</p>
+                  ) : (
+                    <div className="pagos-cuotas">
+                      {pendientes.map(p => (
+                        <article key={p.id} className="pagos-cuota">
+                          <div className="pagos-cuota-cabecera">
+                            <strong title={p.month}>{p.month}</strong>
+                            <span className="pagos-cuota-monto">{p.amount}</span>
+                          </div>
+                          <span className="pagos-cuota-detalle">
+                            {p.month === p.quota ? p.estudiante : `${p.quota} · ${p.estudiante}`}
+                          </span>
+                          <span className="pagos-cuota-hora">
+                            <Clock3 size={13} aria-hidden />
+                            Vence el {p.due}
+                          </span>
+                          <div className="pagos-cuota-pie">
+                            <span className="pagos-etiqueta">{p.status}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPagando({
+                                  id: p.id,
+                                  titulo: p.month === p.quota ? p.quota : `${p.quota} de ${p.month}`,
+                                  monto: p.amount,
+                                })
+                              }
+                              className={`pagos-pagar${p.primaria ? ' pagos-pagar--principal' : ''}`}
+                            >
+                              {p.action}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+              </section>
+
+              {/* ── Historial: una fila ancha y baja por pago, en orden de pago ── */}
+              <section aria-labelledby="pagos-historial">
+                <div className="pagos-seccion-titulo">
+                  <h2 id="pagos-historial">Historial de pagos</h2>
+                  <label className="pagos-buscar">
+                    <Search size={13} strokeWidth={2} aria-hidden />
                     <input
                       value={historySearch}
                       onChange={event => setHistorySearch(event.target.value)}
                       placeholder="Buscar por año, descripción o monto…"
                       aria-label="Buscar en el historial de pagos"
-                      className="min-w-0 flex-1 bg-transparent text-[13px] font-normal text-on-surface outline-none placeholder:text-on-surface-variant"
                     />
                   </label>
                 </div>
 
                 {errorRecibo && (
-                  <p role="alert" className="text-sm font-medium text-error">
+                  <p role="alert" className="mb-3 text-[13px] font-medium text-error">
                     {errorRecibo}
                   </p>
                 )}
 
-                <div className="overflow-hidden rounded-xl bg-surface">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[960px] border-collapse text-left">
-                      <thead>
-                        <tr>
-                          <th scope="col" className={TH}>
-                            Fecha
-                          </th>
-                          <th scope="col" className={TH}>
-                            Descripción
-                          </th>
-                          <th scope="col" className={TH}>
-                            Estudiante
-                          </th>
-                          <th scope="col" className={TH}>
-                            Monto
-                          </th>
-                          <th scope="col" className={TH}>
-                            Método
-                          </th>
-                          <th scope="col" className={TH}>
-                            N.º operación
-                          </th>
-                          <th scope="col" className={`${TH} text-right`}>
-                            Recibo
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="text-sm">
-                        {pagedHistory.map((p, i) => {
+                {enGris ? (
+                  <div className="pagos-movimientos">
+                    <Esqueleto className="pagos-movimiento-esqueleto" />
+                    <Esqueleto className="pagos-movimiento-esqueleto" />
+                    <Esqueleto className="pagos-movimiento-esqueleto" />
+                  </div>
+                ) : historialPorTramo.length === 0 ? (
+                  <p className="pagos-vacia">
+                    {historySearch.trim()
+                      ? `No encontramos pagos que coincidan con «${historySearch}».`
+                      : 'Todavía no hay pagos registrados.'}
+                  </p>
+                ) : (
+                  historialPorTramo.map(grupo => (
+                    <div key={grupo.clave} className="pagos-tramo">
+                      <p className="pagos-rotulo">{grupo.rotulo}</p>
+                      <ul className="pagos-movimientos">
+                        {grupo.pagos.map(p => {
                           const Metodo = METODO_ICONO[p.methodIcon] ?? CreditCard
                           return (
-                            <tr
-                              key={p.id}
-                              className={`transition-colors hover:bg-surface-container-low ${
-                                i > 0 ? 'border-t border-outline-variant' : ''
-                              }`}
-                            >
-                              <td className="px-5 py-4 text-on-surface-variant">{p.date}</td>
-                              <td className="px-5 py-4 font-semibold text-on-surface">
+                            <li key={p.id} className="pagos-movimiento">
+                              <span className="pagos-movimiento-fecha">{p.date}</span>
+                              <strong className="pagos-movimiento-concepto" title={p.description}>
                                 {p.description}
-                              </td>
-                              <td className="px-5 py-4 font-medium text-on-surface">
-                                {p.estudiante}
-                              </td>
-                              <td className="px-5 py-4 font-semibold text-on-surface">
-                                {p.amount}
-                              </td>
-                              <td className="px-5 py-4 text-on-surface-variant">
-                                <span className="flex items-center gap-1.5">
-                                  <Metodo size={15} strokeWidth={2} className="shrink-0" />
-                                  {p.method}
-                                </span>
-                              </td>
-                              <td className="px-5 py-4 font-mono text-xs text-on-surface-variant">
+                              </strong>
+                              <span className="pagos-movimiento-metodo">
+                                <Metodo size={14} strokeWidth={2} aria-hidden />
+                                {p.method}
+                              </span>
+                              <span className="pagos-movimiento-op" title="N.º de operación">
                                 {p.op}
-                              </td>
-                              <td className="px-5 py-4 text-right">
+                              </span>
+                              <span className="pagos-movimiento-monto">{p.amount}</span>
+                              <span className="pagos-movimiento-recibo">
                                 {p.comprobanteId ? (
                                   <button
                                     type="button"
@@ -658,81 +502,18 @@ export default function PagosPage() {
                                     )}
                                   </button>
                                 ) : (
-                                  <span className="text-xs text-on-surface-variant">Sin boleta</span>
+                                  <span className="text-[11px] text-on-surface-variant">Sin boleta</span>
                                 )}
-                              </td>
-                            </tr>
+                              </span>
+                            </li>
                           )
                         })}
-                        {pagedHistory.length === 0 && (
-                          <tr>
-                            <td colSpan={7} className="px-5 py-12 text-center text-sm font-medium text-on-surface-variant">
-                              No encontramos pagos que coincidan con «{historySearch}».
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Paginación */}
-                  <div className="flex flex-col items-center justify-between gap-3 border-t border-outline-variant px-5 py-3 sm:flex-row">
-                    <p className="text-xs font-medium text-on-surface-variant">
-                      Mostrando{' '}
-                      <span className="font-semibold text-on-surface">{filteredHistory.length ? historyStart + 1 : 0}</span>–
-                      <span className="font-semibold text-on-surface">
-                        {historyStart + pagedHistory.length}
-                      </span>{' '}
-                      de{' '}
-                      <span className="font-semibold text-on-surface">
-                        {filteredHistory.length}
-                      </span>{' '}
-                      pagos
-                    </p>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setHistoryPage(p => Math.max(1, p - 1))}
-                        disabled={historyPage === 1}
-                        title="Anterior"
-                        aria-label="Página anterior"
-                        className="flex h-8 w-8 items-center justify-center rounded-[7px] text-on-surface-variant outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-                      >
-                        <ChevronLeft size={16} strokeWidth={2} />
-                      </button>
-
-                      {Array.from({ length: historyTotalPages }, (_, i) => i + 1).map(page => (
-                        <button
-                          key={page}
-                          type="button"
-                          onClick={() => setHistoryPage(page)}
-                          aria-current={historyPage === page ? 'page' : undefined}
-                          className={`h-8 min-w-8 rounded-[7px] px-2 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
-                            historyPage === page
-                              ? 'bg-action text-on-action'
-                              : 'text-on-surface-variant hover:bg-surface-container'
-                          }`}
-                        >
-                          {page}
-                        </button>
-                      ))}
-
-                      <button
-                        type="button"
-                        onClick={() => setHistoryPage(p => Math.min(historyTotalPages, p + 1))}
-                        disabled={historyPage === historyTotalPages}
-                        title="Siguiente"
-                        aria-label="Página siguiente"
-                        className="flex h-8 w-8 items-center justify-center rounded-[7px] text-on-surface-variant outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-                      >
-                        <ChevronRight size={16} strokeWidth={2} />
-                      </button>
+                      </ul>
                     </div>
-                  </div>
-                </div>
+                  ))
+                )}
               </section>
-            )}
+            </div>
           </div>
         </main>
       </div>

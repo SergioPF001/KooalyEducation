@@ -14,6 +14,14 @@ const esquema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PUERTO: z.coerce.number().int().positive().default(3100),
+    /** En qué interfaz escucha. Sin valor: solo `127.0.0.1` en producción, todas en desarrollo. */
+    API_HOST: z.string().min(1).optional(),
+    /**
+     * `true` solo dentro de un contenedor. Ahí la API escucha en todas las
+     * interfaces —si no, Docker no podría publicarla— y nginx le llega por la red
+     * privada de Docker. Quien la protege es el `127.0.0.1:` del puerto publicado.
+     */
+    EN_CONTENEDOR: booleano.default(false),
     /** Dónde vive el panel web: se usa en los enlaces de los correos. */
     URL_WEB: z.url().default('http://localhost:5178'),
     /** Raíz pública de esta API: con ella se calcula la URL de la IPN de Izipay. */
@@ -36,19 +44,44 @@ const esquema = z
     /** Buzón del equipo que recibe avisos de solicitudes y tickets nuevos. */
     CORREO_EQUIPO: z.string().optional(),
 
-    /** `simulado` solo existe para desarrollo: un botón confirma el pago sin cobrar. */
-    PAGOS_MODO: z.enum(['izipay', 'simulado']).default('simulado'),
+    /** Quién emite los comprobantes de pago (aparece en los PDF). */
+    EMPRESA_RAZON_SOCIAL: z.string().default('Kooaly Educación'),
+    EMPRESA_RUC: z.string().optional(),
+    EMPRESA_DIRECCION: z.string().optional(),
+    EMPRESA_CORREO: z.string().default('soporte@kooalyedu.com'),
+
+    /** ID de cliente OAuth de Google (tipo «Aplicación web»). Sin él no se ofrece «Continuar con Google». */
+    GOOGLE_CLIENT_ID: z.string().optional(),
+
+    /**
+     * `izipay` cobra de verdad. `inactivo` es producción sin credenciales todavía:
+     * no se cobra en línea y el cliente paga por transferencia. `simulado` solo
+     * existe para desarrollo: un botón confirma el pago sin cobrar.
+     */
+    PAGOS_MODO: z.enum(['izipay', 'inactivo', 'simulado']).default('simulado'),
     IZIPAY_USUARIO: z.string().optional(),
     IZIPAY_CONTRASENA: z.string().optional(),
     IZIPAY_CLAVE_PUBLICA: z.string().optional(),
     IZIPAY_CLAVE_HMAC: z.string().optional(),
   })
   .superRefine((c, ctx) => {
+    if (
+      c.NODE_ENV === 'production' &&
+      !c.EN_CONTENEDOR &&
+      c.API_HOST &&
+      !['127.0.0.1', '::1', 'localhost'].includes(c.API_HOST)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['API_HOST'],
+        message: 'En producción la API solo escucha en el propio servidor (127.0.0.1); publícala con nginx',
+      });
+    }
     if (c.NODE_ENV === 'production' && c.PAGOS_MODO === 'simulado') {
       ctx.addIssue({
         code: 'custom',
         path: ['PAGOS_MODO'],
-        message: 'En producción los pagos tienen que ir por Izipay',
+        message: 'En producción los pagos van por Izipay (o `inactivo` mientras no haya credenciales)',
       });
     }
     if (c.PAGOS_MODO === 'izipay') {

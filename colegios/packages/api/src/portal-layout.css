@@ -91,6 +91,16 @@
 .portal-account-option > svg { flex: none; }
 .portal-account-option:hover { background: var(--portal-nav-hover); }
 .portal-account-signout { border-top: 1px solid var(--portal-frame-border); padding-top: 6px; }
+
+/* Opciones de los menús desplegables: el resalte es un rectángulo de esquinas
+   apenas redondeadas, nunca una píldora. Vale en los cuatro portales para
+   cualquier menú —de la pantalla o del paquete— que se declare como menú o
+   lista de opciones (`role="menu"` o `role="listbox"`), así un menú nuevo la
+   sigue sin repetirla. Va sin capa: gana a las utilidades de Tailwind
+   (`rounded-lg`, `rounded-xl`…), que viven en la suya. */
+:is([role="menu"], [role="listbox"]) :is([role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], button, a) {
+  border-radius: 4px;
+}
 .portal-account-option--danger { color: var(--color-error, #e33434); }
 .portal-account-option--danger:hover { background: var(--color-error-container, #fff1f1); }
 .portal-account--mobile { flex: none; }
@@ -244,6 +254,13 @@
     color: var(--color-primary);
   }
 
+  /* Al pasar el mouse, el icono gris se oscurece al color del texto; el de la
+     página abierta conserva su azul. Acompaña al globo de TooltipRail. */
+  .portal-sidebar-link:not([aria-current='page']):hover > svg,
+  .portal-sidebar-theme:hover {
+    color: var(--portal-nav-text);
+  }
+
   .portal-sidebar-section-label {
     color: var(--portal-nav-muted);
     text-transform: none;
@@ -335,8 +352,31 @@
   .portal-account-menu { max-height: calc(100dvh - 32px); }
 }
 
+/* El globo con el nombre de cada icono del rail contraído (TooltipRail). Va
+   fuera del rail, con posición fija: negro con texto blanco, y en oscuro al
+   revés para que no se pierda contra el fondo. */
+.portal-tooltip {
+  position: fixed;
+  z-index: 80;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #171717;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  transform: translateY(-50%);
+  animation: portal-tooltip-in 120ms ease-out;
+}
+.dark .portal-tooltip { background: #f1f1f2; color: #171717; box-shadow: 0 4px 14px rgb(0 0 0 / 45%); }
+@keyframes portal-tooltip-in { from { opacity: 0; transform: translate(-4px, -50%); } to { opacity: 1; transform: translateY(-50%); } }
+
 @media (prefers-reduced-motion: reduce) {
   .portal-account-menu { animation: none; }
+  .portal-tooltip { animation: none; }
   .portal-account-trigger, .portal-account-option { transition: none; }
   .portal-shell > .portal-content, .portal-nexa-panel { transition: none; }
   .portal-sidebar :is(.portal-sidebar-link, .portal-sidebar-sublink, .portal-sidebar-group-toggle, .portal-sidebar-assistant) {

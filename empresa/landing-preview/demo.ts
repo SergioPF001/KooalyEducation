@@ -1,4 +1,5 @@
 // Datos ficticios: las capturas públicas nunca usan una sesión ni una ficha real.
+import { Sigma } from 'lucide-react';
 export const listo = { cargando: false, refrescando: false, error: null, recargar() {} };
 export const useAhora = () => new Date();
 export const usuario = { id: 'demo', nombres: 'Sofía', apellidos: 'Flores', email: 'sofia@colegio.example', avatarUrl: null, roles: ['alumno'] };
@@ -23,10 +24,35 @@ export const notas = cursos.map((c, i) => ({ slug: c.id, curso: c.titulo, area: 
   ] },
 ] }));
 export const oficiales = notas.map(c => ({ slug: c.slug, curso: c.curso, nota: 17, logro: 'AD' }));
+const fechaFicticia = (dias: number, hora: number) => {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() + dias);
+  fecha.setHours(hora, 0, 0, 0);
+  return fecha;
+};
+const actividadFicticia = (id: string, titulo: string, indiceCurso: number, estado: string, dias: number, hora: number, tipo = 'Tarea calificada', nota?: number) => {
+  const fecha = fechaFicticia(dias, hora);
+  const curso = cursos[indiceCurso]!;
+  return {
+    id, titulo, curso: curso.titulo, asignacionId: curso.id, profesor: curso.profesor,
+    tipo, estado, nota: nota ?? null,
+    dia: String(fecha.getDate()), mes: fecha.toLocaleDateString('es-PE', { month: 'short' }).toUpperCase(),
+    hora: `${String(hora).padStart(2, '0')}:00`,
+    fecha: `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`,
+    fechaHora: fecha.toISOString(), vence: fecha.toISOString(),
+    ruta: '/tareas', to: '/tareas',
+  };
+};
 export const actividades = [
-  { id: 'tarea-1', dia: '10', mes: 'NOV', titulo: 'Práctica de funciones', curso: cursos[0].titulo, asignacionId: cursos[0].id, profesor: cursos[0].profesor, tipo: 'Tarea', estado: 'Pendiente', hora: '16:00', fecha: '2026-11-10', fechaHora: '2026-11-10T21:00:00Z', ruta: '/tareas', to: '/tareas' },
-  { id: 'evaluacion-1', dia: '12', mes: 'NOV', titulo: 'Comprensión lectora', curso: cursos[1].titulo, asignacionId: cursos[1].id, profesor: cursos[1].profesor, tipo: 'Evaluación', estado: 'Programado', hora: '10:00', fecha: '2026-11-12', fechaHora: '2026-11-12T15:00:00Z', ruta: '/tareas', to: '/tareas' },
-].map(a => ({ ...a, vence: a.fechaHora }));
+  actividadFicticia('tarea-1', 'Práctica de funciones cuadráticas', 0, 'Por vencer', 1, 16),
+  actividadFicticia('tarea-2', 'Informe sobre ecosistemas locales', 2, 'Pendiente', 3, 18, 'Tarea no calificada'),
+  actividadFicticia('evaluacion-1', 'Comprensión lectora', 1, 'Programado', 5, 10, 'Evaluación'),
+  actividadFicticia('tarea-3', 'Experimento de reacciones químicas', 2, 'Programado', 7, 15),
+  actividadFicticia('tarea-4', 'Resolución de ecuaciones', 0, 'Entregado', -1, 16),
+  actividadFicticia('tarea-5', 'Ensayo: narradores peruanos', 1, 'Calificado', -3, 11, 'Tarea calificada', 17),
+  actividadFicticia('tarea-6', 'Guía de laboratorio', 2, 'Sin entregar', -2, 13),
+  actividadFicticia('tarea-7', 'Problemas de proporcionalidad', 0, 'Sin entregar', -8, 17),
+];
 export const perfil = { papel: 'alumno', nombres: 'Sofía', apellidos: 'Flores', email: usuario.email, fechaNacimiento: null, direccion: null, biografia: 'Me gusta aprender cosas nuevas y resolver problemas.', redes: {}, codigo: 'A000024', nivelEducativo: 'Secundaria', especialidad: null, ocupacion: null, distrito: null, pupilos: [] };
 export const ficha = { ...perfil, grado: '3.º de secundaria', nivel: 'Secundaria', seccion: 'A', turno: 'Mañana', tutor: 'Lucía Ramírez Vega', apoderados: [] };
 export const anuncio = {
@@ -46,9 +72,24 @@ export const useFicha = () => ({ ...listo, datos: ficha, colegio: ficha });
 export const useCursosInicio = () => ({ ...listo, cursos });
 export const useActividades = () => ({ ...listo, actividades });
 export const useHorario = () => ({ ...listo, bloques, cursos, asignaciones, cargandoAsignaciones: false });
-export const useMiAulaForo = () => ({ ...listo, aulas: [{ id: 'aula-demo', nombre: '3.º de secundaria A' }] });
 export const useNotas = () => ({ ...listo, notas: oficiales });
 export const useNotasDetalle = () => ({ ...listo, cursos: notas, periodos, periodoActivo: periodos[0].id });
 export const useRutaDeCurso = () => (slug: string) => `/clases/${slug}`;
 export const useAsistencia = () => ({ ...listo, cursos: cursos.map(c => ({ curso: c.titulo, clases: 24, presentes: 22, tardanzas: 1, faltas: 1 })) });
 export const useDiasAsistencia = () => ({ ...listo, dias: [] });
+
+// Conversaciones y comunidad de muestra para las capturas públicas de /portales.
+const profesor = { id: 'docente-1', nombre: 'Lucía Ramírez Vega', usuario: 'lucia', correo: 'lucia@colegio.example', rol: 'profesor', online: true, relacion: 'Tutora · Matemática' };
+const mensajes = [
+  { id: 'm1', autorId: 'docente-1', hora: '09:20', divisor: 'Hoy', texto: 'Hola, Sofía. Revisé tu práctica de funciones; vas muy bien.' },
+  { id: 'm2', autorId: 'yo', hora: '09:24', texto: '¡Gracias, profesora! Voy a continuar con los ejercicios.' },
+];
+const conversacion = { id: 'chat-1', nombre: profesor.nombre, personaId: profesor.id, esGrupo: false, participantes: [profesor.id], hora: '09:24', mensajes, escribiendo: [], ultimoTexto: mensajes[1].texto };
+export const useChat = () => ({ conversaciones: [conversacion], gente: [profesor], directorio: [profesor], activa: conversacion, activaId: conversacion.id, abrir() {}, enviar: async () => {}, adjuntos: [], adjuntar() {}, quitarAdjunto() {}, limpiarAdjuntos() {}, escribirA: async () => {}, silenciar() {}, archivar() {}, cargandoChats: false, cargandoHilo: false, error: null, recargar() {} });
+
+const categoria = { id: 'matematica', nombre: 'Matemática', grupo: 'materia', clase: 'bg-area-matematicas-container text-area-matematicas', Icono: Sigma };
+const post = { id: 'post-1', autor: 'Lucía Ramírez Vega', docente: true, hace: 'hace 2 h', titulo: 'Resolución de ecuaciones cuadráticas', categorias: ['Matemática'], cuerpo: 'Comparto una guía de ejercicios para practicar antes de la próxima clase. Si tienen dudas, pueden dejarlas aquí.', votos: 12, respuestas: [], publicado: 2, votado: false, fijado: true, puedoModerar: false };
+export const useMiAulaForo = () => ({ ...listo, aulas: [{ aulaId: 'aula-demo', nombre: '3.º de secundaria A' }] });
+export const useCategoriasForo = () => ({ ...listo, categorias: [categoria], materias: [categoria], tipos: [], idsDe: () => [categoria.id], estiloDe: () => categoria });
+export const useForo = () => ({ ...listo, posts: [post, { ...post, id: 'post-2', autor: 'Sofía Flores', docente: false, hace: 'hace 5 h', titulo: 'Consulta sobre la tarea de ciencias', cuerpo: '¿Podemos usar ejemplos del laboratorio para la actividad?', votos: 4, fijado: false, publicado: 1 }] });
+export const useAccionesForo = () => ({ votar: async () => {}, publicar: async () => {}, responder: async () => {}, fijar: async () => {}, eliminarPost: async () => {}, eliminarRespuesta: async () => {} });

@@ -13,6 +13,7 @@ import {
 import {
   ActorActual,
   Permisos,
+  Personal,
 } from '../../../shared/autorizacion/decoradores';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/autorizacion/actor';
@@ -42,6 +43,7 @@ export class CurriculoController {
   constructor(private readonly curriculo: CurriculoService) {}
 
   @Get('catalogo')
+  @Personal()
   @ApiOperation({ summary: 'Áreas con sus cursos' })
   catalogo(
     @ActorActual() actor: Actor,
@@ -50,6 +52,7 @@ export class CurriculoController {
   }
 
   @Get('cursos')
+  @Personal()
   @ApiOperation({ summary: 'Cursos con su grado, docentes y alumnos' })
   cursos(@ActorActual() actor: Actor): Promise<CursoAdmin[]> {
     return this.curriculo.cursosAdministrables(actor.institucionId);
@@ -64,6 +67,7 @@ export class CurriculoController {
   }
 
   @Get('areas')
+  @Personal()
   @ApiOperation({ summary: 'Áreas del plan de estudios, para los selectores' })
   areas(@ActorActual() actor: Actor): Promise<AreaAdmin[]> {
     return this.curriculo.areas(actor.institucionId);

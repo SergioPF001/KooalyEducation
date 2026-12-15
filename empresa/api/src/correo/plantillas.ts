@@ -26,8 +26,10 @@ export function marco(c: Correo, urlWeb: string): string {
   const boton = c.boton
     ? `<p style="margin:28px 0 8px"><a href="${escapar(c.boton.url)}" style="display:inline-block;background:#0b0d12;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:13px 22px;border-radius:999px">${escapar(c.boton.texto)}</a></p>`
     : '';
-  return `<!doctype html><html lang="es"><body style="margin:0;background:#f8f9fc;font-family:'Plus Jakarta Sans',Segoe UI,Arial,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
+  /* Plus Jakarta Sans, la tipografía de toda la plataforma. Los clientes que no
+     cargan fuentes web (Gmail, Outlook de escritorio) caen en Segoe UI o Arial. */
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"></head><body style="margin:0;background:#f4f4f5;font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif"><tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e4e7ed;border-radius:20px">
       <tr><td style="padding:32px 36px 8px;font-size:22px;font-weight:800;letter-spacing:-0.03em;color:#0b0d12">Kooaly</td></tr>
       <tr><td style="padding:8px 36px 32px">

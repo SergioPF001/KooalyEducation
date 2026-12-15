@@ -172,6 +172,13 @@ describe('Izipay: confirmación financiera', () => {
     expect(registrarPago).not.toHaveBeenCalled();
   });
 
+  it('una IPN sin cuerpo es un dato inválido, no un error interno', async () => {
+    const { servicio } = preparar();
+    await expect(
+      servicio.notificacion(undefined as unknown as Record<string, unknown>),
+    ).rejects.toThrow('Faltan kr-answer o kr-hash');
+  });
+
   it('usa la contraseña REST para la IPN y no acepta la firma del navegador', async () => {
     const { servicio, registrarPago } = preparar();
     await expect(servicio.notificacion(firmado('PAID'))).rejects.toThrow(

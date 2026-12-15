@@ -1,0 +1,135 @@
+/* Encuestas: el mismo lenguaje que el horario (packages/api/src/agenda-horario.css).
+   Grises suaves para lo neutro, un azul pastel para el docente que se está
+   respondiendo y el azul de marca para lo que el alumno eligió. El estado de
+   cada docente lo dice el punto de su etiqueta: rosa lo que falta, celeste lo
+   enviado. */
+.encuestas {
+  --enc-borde: var(--portal-frame-border, var(--color-outline-variant));
+  --enc-tarjeta: #fff;
+  --enc-suave: #f4f4f5;
+  --enc-suave-hover: #ebebed;
+  --enc-elegida: #e8f0ff;
+  --enc-pendiente-punto: #ff5aa1;
+  --enc-enviada-punto: #5aabff;
+  --enc-elegido-fondo: #e1ebff;
+  --enc-elegido-borde: rgb(24 90 220 / 35%);
+  --enc-elegido-texto: var(--color-primary);
+  --enc-tag: rgb(255 255 255 / 65%);
+  padding: 36px 24px 48px;
+  color: var(--color-on-surface);
+}
+.dark .encuestas {
+  --enc-tarjeta: var(--color-surface);
+  --enc-suave: var(--color-surface-container);
+  --enc-suave-hover: var(--color-surface-container-high);
+  --enc-elegida: rgb(92 143 245 / 18%);
+  --enc-elegido-fondo: rgb(92 143 245 / 22%);
+  --enc-elegido-borde: rgb(92 143 245 / 50%);
+  --enc-tag: rgb(255 255 255 / 7%);
+}
+.encuestas :is(button, a):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ── Encabezado ─────────────────────────────────────────── */
+.encuestas-encabezado h1 { margin: 0; font-size: 36px; font-weight: 500; line-height: 44px; letter-spacing: -1.4px; }
+.encuestas-encabezado > p { margin: 3px 0 0; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; }
+.encuestas-leyenda { display: flex; gap: 16px; margin-top: 10px; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; }
+.encuestas-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.encuestas-leyenda i { width: 8px; height: 8px; border-radius: 50%; }
+.encuestas-punto-pendiente, .encuestas-tag--pendiente i { background: var(--enc-pendiente-punto); }
+.encuestas-punto-enviada, .encuestas-tag--enviada i { background: var(--enc-enviada-punto); }
+
+/* ── Barra: avance a la izquierda, avisos a la derecha ──── */
+.encuestas-barra { display: flex; min-height: 33px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; border-bottom: 1px solid var(--enc-borde); padding-bottom: 14px; }
+.encuestas-avance { display: flex; align-items: center; gap: 10px; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.encuestas-avance strong { color: var(--color-on-surface); font-weight: 500; }
+.encuestas-segmentos { display: flex; width: 180px; gap: 3px; }
+.encuestas-segmentos > span { height: 6px; flex: 1; border-radius: 999px; background: var(--enc-suave); transition: background 200ms ease; }
+.encuestas-segmentos > span[data-lleno] { background: var(--enc-enviada-punto); }
+.encuestas-notas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; color: var(--color-on-surface-variant); font-size: 11px; line-height: 18px; }
+.encuestas-notas > span { display: inline-flex; align-items: center; gap: 6px; }
+.encuestas-notas svg { flex: none; }
+
+/* ── Cuerpo: docentes a la izquierda, su encuesta a la derecha ── */
+.encuestas-cuerpo { display: grid; gap: 16px; padding-top: 16px; }
+.encuestas-lista { display: flex; min-width: 0; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+/* Cada docente es una tarjeta gris, como un día del horario; la que se está
+   respondiendo pasa a azul pastel, sin borde. */
+.encuestas-docente { display: block; width: 100%; border: 0; border-radius: 8px; padding: 12px; background: var(--enc-suave); color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: background 150ms ease; }
+.encuestas-docente:hover { background: var(--enc-suave-hover); }
+.encuestas-docente[aria-current='true'] { background: var(--enc-elegida); }
+.encuestas-docente-curso { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 500; line-height: 19px; }
+.encuestas-docente-nombre { display: block; margin: 5px 0 10px; color: var(--color-on-surface-variant); font-size: 11px; line-height: 17px; }
+.encuestas-tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 1px 7px; background: var(--enc-tag); color: var(--color-on-surface-variant); font-size: 10px; line-height: 16px; }
+.encuestas-tag i { width: 5px; height: 5px; flex: none; border-radius: 50%; }
+
+/* El panel de la encuesta: blanco con filete, como el vacío del horario. */
+.encuestas-panel { min-width: 0; scroll-margin-top: 16px; border: 1px solid var(--enc-borde); border-radius: 12px; padding: 16px; background: var(--enc-tarjeta); }
+.encuestas-panel-titulo { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0; border-radius: 8px; padding: 10px 12px; background: var(--enc-suave); font-size: 13px; font-weight: 500; line-height: 20px; }
+.encuestas-panel-titulo > span { min-width: 0; }
+.encuestas-panel-titulo span span { color: var(--color-on-surface-variant); font-weight: 400; }
+.encuestas-panel-estado { display: inline-flex; align-items: center; gap: 5px; color: var(--color-on-surface-variant); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.encuestas-panel-estado i { width: 5px; height: 5px; border-radius: 50%; background: var(--enc-enviada-punto); }
+
+.encuestas-criterios { display: flex; flex-direction: column; margin: 4px 0 0; border: 0; padding: 0; }
+.encuestas-criterio { display: grid; gap: 10px; border-bottom: 1px solid var(--enc-borde); padding: 16px 4px; }
+.encuestas-criterio:last-of-type { border-bottom: 0; }
+.encuestas-pregunta { margin: 0; font-size: 13px; font-weight: 500; line-height: 19px; }
+.encuestas-pregunta small { display: block; margin-bottom: 2px; color: var(--color-on-surface-variant); font-size: 11px; font-weight: 400; line-height: 16px; }
+.encuestas-escala { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.encuestas-opcion { display: flex; height: 34px; min-width: 0; align-items: center; justify-content: center; border-radius: 7px; background: var(--enc-suave); font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 150ms ease, color 150ms ease; }
+.encuestas-opcion:hover { background: var(--enc-suave-hover); }
+.encuestas-opcion:has(input:checked) { background: var(--enc-elegido-fondo); box-shadow: inset 0 0 0 1px var(--enc-elegido-borde); color: var(--enc-elegido-texto); font-weight: 600; }
+.encuestas-opcion:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.encuestas-extremos { display: flex; justify-content: space-between; margin-top: 6px; color: var(--color-on-surface-variant); font-size: 10px; line-height: 16px; }
+
+.encuestas-comentarios { display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--enc-borde); padding: 16px 4px 0; }
+.encuestas-comentarios h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 13px; font-weight: 500; line-height: 19px; }
+.encuestas-comentarios h3 small { color: var(--color-on-surface-variant); font-size: 11px; font-weight: 400; }
+.encuestas-campos { display: grid; gap: 14px; }
+.encuestas-campo { display: flex; flex-direction: column; gap: 6px; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; }
+.encuestas-campo textarea { min-height: 76px; resize: vertical; border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; background: var(--enc-suave); color: var(--color-on-surface); font: inherit; font-size: 13px; line-height: 20px; outline: none; transition: border-color 150ms ease, background 150ms ease; }
+.encuestas-campo textarea:focus { border-color: var(--color-primary); background: var(--enc-tarjeta); }
+
+.encuestas-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; border-top: 1px solid var(--enc-borde); padding: 16px 4px 0; }
+.encuestas-error { margin: 0 auto 0 0; color: var(--color-error); font-size: 13px; line-height: 20px; }
+.encuestas-faltan { margin: 0; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; }
+.encuestas-enviar { display: inline-flex; height: 36px; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 0 16px; background: var(--color-action); color: var(--color-on-action); font-size: 13px; font-weight: 500; cursor: pointer; transition: background 150ms ease; }
+.encuestas-enviar:hover:not(:disabled) { background: var(--color-action-hover); }
+.encuestas-enviar:disabled { cursor: not-allowed; opacity: .4; }
+.encuestas-enviar svg { animation: encuestas-giro 1s linear infinite; }
+
+/* ── Vacío, cerrada y carga ─────────────────────────────── */
+.encuestas-vacia { display: flex; width: min(340px, 100%); flex-direction: column; align-items: center; margin: 28px auto 0; border: 1px solid var(--enc-borde); border-radius: 12px; padding: 42px 16px; background: var(--enc-tarjeta); text-align: center; }
+.encuestas-vacia > svg { margin-bottom: 14px; color: var(--color-on-surface-variant); }
+.encuestas-vacia h2 { margin: 0; font-size: 14px; font-weight: 500; line-height: 21px; }
+.encuestas-vacia p { margin: 4px 0 0; color: var(--color-on-surface-variant); font-size: 12px; line-height: 18px; }
+.encuestas-vacia a { margin-top: 16px; border-radius: 8px; color: var(--color-primary); font-size: 12px; font-weight: 500; text-decoration: none; }
+.encuestas-vacia a:hover { text-decoration: underline; }
+.encuestas-esqueleto { display: block; border-radius: 8px; background: var(--enc-suave); animation: encuestas-carga 1.5s ease-in-out infinite; }
+@keyframes encuestas-carga { 50% { opacity: .45; } }
+@keyframes encuestas-giro { to { transform: rotate(360deg); } }
+
+@media (min-width: 1024px) {
+  .encuestas-cuerpo { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); align-items: start; }
+  .encuestas-lista { position: sticky; top: 16px; }
+}
+@media (min-width: 1280px) {
+  .encuestas-criterio { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 24px; }
+  .encuestas-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .encuestas-campo--ancho { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .encuestas { padding: 24px 16px 32px; }
+  .encuestas-encabezado h1 { font-size: 30px; line-height: 38px; letter-spacing: -1px; }
+  .encuestas-barra { margin-top: 24px; }
+  .encuestas-notas { justify-content: flex-start; }
+  .encuestas-panel { padding: 12px; }
+}
+@media (max-width: 479px) {
+  .encuestas-escala { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encuestas-esqueleto, .encuestas-enviar svg { animation: none; }
+  .encuestas-docente, .encuestas-opcion, .encuestas-segmentos > span { transition: none; }
+}

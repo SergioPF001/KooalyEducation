@@ -1,9 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { ExigeSesion, LimiteRuta, PantallaAcceso, PantallaRecuperar, Portal, baseDelEnrutador } from '@kooaly/api'
-import { User, UserStar, ShieldUser } from 'lucide-react'
 import HomePage from './pages/dashboard/HomePage'
-import PlaceholderPage from './pages/_shared/PlaceholderPage'
 import { PaginaAdminEsqueleto } from './components/esqueletos/Carga'
 import { GuardaModulos } from './components/layout/GuardaModulos'
 import './index.css'
@@ -77,13 +75,12 @@ function App() {
             <Route path="/cursos/nueva" element={<CreateCursoPage />} />
             <Route path="/cursos/:codigo" element={<CursoConfigPage />} />
 
-            {/* Usuarios */}
-            <Route path="/alumnos" element={<PlaceholderPage title="Alumnos" icon={User} />} />
-            <Route
-              path="/profesores"
-              element={<PlaceholderPage title="Docentes" icon={UserStar} />}
-            />
-            <Route path="/padres" element={<PlaceholderPage title="Padres" icon={ShieldUser} />} />
+            {/* Usuarios: viven en Cuentas, cada rol en su pestaña. Estas
+                direcciones mostraban «módulo en desarrollo» y el menú móvil
+                llevaba a ellas; ahora abren Cuentas en el rol que nombran. */}
+            <Route path="/alumnos" element={<Navigate to="/cuentas?vista=alumnos" replace />} />
+            <Route path="/profesores" element={<Navigate to="/cuentas?vista=docentes" replace />} />
+            <Route path="/padres" element={<Navigate to="/cuentas?vista=padres" replace />} />
 
             {/* Control Académico */}
             <Route path="/cuentas" element={<CuentasPage />} />

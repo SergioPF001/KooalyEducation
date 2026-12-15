@@ -3,12 +3,16 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { BloqueoIngreso } from './auth/bloqueo';
 import { GuardiaSesion } from './auth/guardia';
 import { Publico } from './auth/sesion';
 import { Bd } from './bd/bd.service';
 import { CONFIG, leerConfig } from './config';
 import { CorreoService } from './correo/correo.service';
 import { EquipoController } from './equipo/equipo.controller';
+import { FacturasController } from './facturas/facturas';
+import { NotificacionesController } from './notificaciones/notificaciones';
+import { MetodosPagoController, MetodosPagoService } from './pagos/metodos-pago';
 import { PagosController } from './pagos/pagos.controller';
 import { PagosService } from './pagos/pagos.service';
 import { RecordatoriosController } from './recordatorios/recordatorios.controller';
@@ -44,15 +48,20 @@ class SaludController {
     TicketsController,
     RecordatoriosController,
     EquipoController,
+    NotificacionesController,
+    FacturasController,
+    MetodosPagoController,
   ],
   providers: [
     { provide: CONFIG, useFactory: leerConfig },
     Bd,
     CorreoService,
     AuthService,
+    BloqueoIngreso,
     SolicitudesService,
     SuscripcionesService,
     PagosService,
+    MetodosPagoService,
     TicketsService,
     RecordatoriosService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },

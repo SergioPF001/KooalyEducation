@@ -15,6 +15,12 @@ import { AppConfig } from '../../../shared/config/config.module';
  * mantiene el mismo límite cuando hay varias instancias de la API detrás de
  * un balanceador. Las claves se derivan con HMAC: ni correos ni IPs aparecen
  * en Redis, sus copias de respaldo o sus herramientas de observación.
+ *
+ * Se bloquea la pareja IP + cuenta, nunca la cuenta entera ni toda la red al
+ * quinto fallo: un colegio sale a internet con una sola IP, y un alumno que
+ * olvidó su contraseña no puede dejar fuera a los demás; tampoco alguien de
+ * fuera puede dejar sin acceso a una cuenta fallando a propósito. El tope por
+ * IP es mucho más alto y solo corta a quien recorre una lista de correos.
  */
 @Injectable()
 export class ProteccionInicioSesionService {
@@ -24,8 +30,8 @@ export class ProteccionInicioSesionService {
   ) {}
 
   /**
-   * Rechaza antes de calcular Argon2 si la cuenta o el origen ya agotaron sus
-   * intentos.
+   * Rechaza antes de calcular Argon2 si esa cuenta desde ese origen, o el
+   * origen entero, ya agotaron sus intentos.
    *
    * Dice que es un bloqueo y cuánto falta, no «contraseña incorrecta»: con el
    * mensaje de siempre, quien escribía bien su contraseña nueva durante un
@@ -35,7 +41,7 @@ export class ProteccionInicioSesionService {
   async exigirNoBloqueado(email: string, ip: string | null): Promise<void> {
     try {
       const restantes = await Promise.all(
-        this.claves(email, ip).map((clave) =>
+        this.contadores(email, ip).map(({ clave }) =>
           this.redis.pttl(`${clave}:bloqueo`),
         ),
       );
@@ -55,18 +61,18 @@ export class ProteccionInicioSesionService {
     }
   }
 
-  /** Cuenta y bloquea atómicamente cada cuenta y cada origen por separado. */
+  /** Cuenta y bloquea atómicamente la pareja cuenta + origen y el origen. */
   async registrarFallo(email: string, ip: string | null): Promise<void> {
     try {
       await Promise.all(
-        this.claves(email, ip).map((clave) =>
+        this.contadores(email, ip).map(({ clave, limite }) =>
           this.redis.eval(
             LUA_REGISTRAR_FALLO,
             3,
             `${clave}:intentos`,
             `${clave}:bloqueo`,
             `${clave}:escalada`,
-            Math.min(5, this.config.get('LOGIN_INTENTOS_MAXIMOS')),
+            limite,
             this.config.get('LOGIN_VENTANA_SEGUNDOS'),
             Math.min(3600, this.config.get('LOGIN_BLOQUEO_SEGUNDOS')),
             3600,
@@ -80,31 +86,40 @@ export class ProteccionInicioSesionService {
   }
 
   /** Una cuenta válida no permite borrar el contador de ataques contra otras. */
-  async limpiarFallos(email: string, _ip: string | null): Promise<void> {
-    void _ip; // Compatibilidad del contrato: un éxito no borra los fallos del origen.
+  async limpiarFallos(email: string, ip: string | null): Promise<void> {
     try {
-      const clave = this.clave('cuenta', email.trim().toLowerCase());
+      const [{ clave }] = this.contadores(email, ip);
       await this.redis.del(`${clave}:intentos`, `${clave}:escalada`);
     } catch (error) {
       throw new DependenciaCaida('Redis', error);
     }
   }
 
-  private claves(email: string, ip: string | null): string[] {
+  /** Primero la pareja cuenta + origen; después, el origen. */
+  private contadores(
+    email: string,
+    ip: string | null,
+  ): { clave: string; limite: number }[] {
     const origen =
       ip
         ?.trim()
         .toLowerCase()
         .replace(/^::ffff:/, '') || 'sin-ip';
     return [
-      this.clave('cuenta', email.trim().toLowerCase()),
-      this.clave('ip', origen),
+      {
+        clave: this.clave('pareja', `${origen}|${email.trim().toLowerCase()}`),
+        limite: Math.min(5, this.config.get('LOGIN_INTENTOS_MAXIMOS')),
+      },
+      {
+        clave: this.clave('ip', origen),
+        limite: this.config.get('LOGIN_INTENTOS_IP'),
+      },
     ];
   }
 
-  private clave(tipo: 'cuenta' | 'ip', valor: string): string {
+  private clave(tipo: 'pareja' | 'ip', valor: string): string {
     const huella = createHmac('sha256', this.config.get('JWT_SECRETO'))
-      .update(`kooaly:login:v2:${tipo}:${valor}`)
+      .update(`kooaly:login:v3:${tipo}:${valor}`)
       .digest('base64url');
     // Cada contador, bloqueo e historial comparte slot en Redis Cluster.
     return `seguridad:login:{${tipo}:${huella}}`;

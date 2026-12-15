@@ -31,7 +31,7 @@ export function MatrizNotasEsqueleto({
   return (
     <ZonaEsqueleto
       que="las notas"
-      className="overflow-hidden rounded-[7px] bg-white dark:bg-surface"
+      className="calificaciones-tabla"
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-separate border-spacing-0">
@@ -41,7 +41,7 @@ export function MatrizNotasEsqueleto({
               <th
                 scope="col"
                 rowSpan={2}
-                className="sticky left-0 z-20 h-[42px] min-w-[260px] border-b border-r border-outline-variant bg-surface-container-low px-4 text-left align-middle text-[11px] font-semibold text-on-surface-variant"
+                className="sticky left-0 z-20 h-[42px] min-w-[260px] border-b border-r border-outline-variant bg-[var(--cal-suave)] px-4 text-left align-middle text-[11px] font-semibold text-on-surface-variant"
               >
                 Estudiante
               </th>
@@ -51,7 +51,7 @@ export function MatrizNotasEsqueleto({
                   key={idx}
                   scope="colgroup"
                   colSpan={cuantos + 1}
-                  className={`h-9 border-b border-outline-variant bg-surface-container-low px-3 ${
+                  className={`h-9 border-b border-outline-variant bg-[var(--cal-suave)] px-3 ${
                     idx > 0 ? 'border-l' : ''
                   }`}
                 >
@@ -64,7 +64,7 @@ export function MatrizNotasEsqueleto({
               <th
                 scope="col"
                 rowSpan={2}
-                className="h-[42px] min-w-[104px] border-b border-l border-outline-variant bg-surface-container-low px-4 text-center align-middle text-[11px] font-semibold text-on-surface-variant"
+                className="h-[42px] min-w-[104px] border-b border-l border-outline-variant bg-[var(--cal-suave)] px-4 text-center align-middle text-[11px] font-semibold text-on-surface-variant"
               >
                 Promedio
               </th>
@@ -77,7 +77,7 @@ export function MatrizNotasEsqueleto({
                   <th
                     key={`${idx}-${j}`}
                     scope="col"
-                    className={`h-9 min-w-[96px] border-b border-outline-variant bg-surface-container-low px-2 ${
+                    className={`h-9 min-w-[96px] border-b border-outline-variant bg-[var(--cal-suave)] px-2 ${
                       j === 0 && idx > 0 ? 'border-l' : ''
                     } ${j === cuantos ? 'border-l' : ''}`}
                   >

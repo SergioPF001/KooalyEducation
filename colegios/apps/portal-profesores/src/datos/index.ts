@@ -289,7 +289,7 @@ function estadoDocente(
 }
 
 /**
- * Las actividades de todas sus clases, para el panel semanal.
+ * Las actividades de todas sus clases, para la página de actividades.
  *
  * El orden lo decide `porPrioridad` y no la consulta: el backend devuelve por
  * fecha de cierre, que no es lo mismo que por urgencia —una evaluación de la
@@ -541,7 +541,10 @@ export function useMiAulaForo() {
 export function useForo(orden: "reciente" | "votados" = "reciente", aulaId?: string) {
   const ahora = useAhora();
   const consulta = useConsulta(
-    (senal) => api.posts({ orden, aulaId }, senal),
+    /* Sin aula todavía no se pide nada: a quien es tutor de varias el servidor
+       le exige decir cuál, y la primera petición volvía siempre con error. */
+    (senal) =>
+      aulaId ? api.posts({ orden, aulaId }, senal) : Promise.resolve([]),
     [orden, aulaId],
     { temas: ["comunidad"] },
   );
