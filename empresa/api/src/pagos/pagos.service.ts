@@ -15,8 +15,10 @@ import { SuscripcionesService } from '../suscripciones/suscripciones.service';
 import {
   ESTATICOS_IZIPAY,
   firmaValida,
+  formTokenDePago,
   formTokenIzipay,
   leerRespuesta,
+  modoDePago,
   tarjetaDe,
   type RespuestaIzipay,
 } from './izipay';
@@ -75,6 +77,11 @@ export class PagosService {
     return this.config.PAGOS_MODO;
   }
 
+  /** Claves de TEST cargadas, y quién puede usarlas en producción. */
+  get prueba() {
+    return this.config.izipayEnPrueba ? { cuentas: this.config.cuentasPrueba } : null;
+  }
+
   get urlIpn() {
     return `${this.config.URL_API_PUBLICA.replace(/\/$/, '')}/api/v1/pagos/izipay/ipn`;
   }
@@ -85,7 +92,8 @@ export class PagosService {
     if (cobro.cliente_id !== usuario.id) throw new ConflictException('Solo el cliente paga su suscripción');
     if (cobro.estado !== 'pendiente') throw new ConflictException('Ese cobro ya no está pendiente');
     const base = { cobroId: cobro.id, monto: cobro.monto, concepto: cobro.concepto };
-    if (this.config.PAGOS_MODO !== 'izipay') return { modo: this.config.PAGOS_MODO, ...base };
+    const modo = modoDePago(this.config, usuario.email);
+    if (modo !== 'izipay') return { modo, ...base };
 
     const previa = await this.bd.uno<{ orden_id: string; form_token: string }>(
       `SELECT orden_id, form_token FROM ordenes_pago
@@ -99,13 +107,11 @@ export class PagosService {
       return { modo: 'izipay', ...base, ordenId: previa.orden_id, formToken: previa.form_token, ...publico };
 
     const ordenId = randomUUID();
-    const formToken = await formTokenIzipay(this.config, 'Charge/CreatePayment', {
+    const formToken = await formTokenDePago(this.config, {
       amount: Math.round(cobro.monto * 100),
       currency: 'PEN',
       orderId: ordenId,
       customer: { email: usuario.email, reference: cobro.suscripcion_id },
-      // El formulario ofrece «guardar esta tarjeta» para la próxima vez.
-      formAction: 'ASK_REGISTER_PAY',
     });
     await this.bd.ejecutar(
       `INSERT INTO ordenes_pago (cobro_id, orden_id, monto, form_token, solicitado_por)
@@ -128,7 +134,7 @@ export class PagosService {
     const cobro = await this.suscripciones.cobro(cobroId);
     if (cobro.cliente_id !== usuario.id) throw new NotFoundException('No encontramos el cobro');
     if (cobro.estado !== 'pendiente') throw new ConflictException('Ese cobro ya no está pendiente');
-    if (this.config.PAGOS_MODO === 'inactivo')
+    if (modoDePago(this.config, usuario.email) === 'inactivo')
       throw new ConflictException('El pago en línea todavía no está disponible');
     const tarjeta = await this.metodos.propia(metodoId, usuario.id);
     if (this.config.PAGOS_MODO === 'simulado') {

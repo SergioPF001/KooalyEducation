@@ -59,7 +59,19 @@ node colegios/despliegue/verificar-exposicion.mjs --empresa kooalyedu.com
 
 ## Activar la pasarela
 
-En `.env.api`, completar las cuatro `IZIPAY_*`, poner `PAGOS_MODO=izipay` y correr `docker compose up -d api`. En el Back Office de la pasarela, registrar como URL de notificación (IPN) `https://kooalyedu.com/api/v1/pagos/izipay/ipn`.
+Izipay (formulario inteligente de `micuentaweb.pe`, [guía oficial](https://secure.micuentaweb.pe/doc/es-PE/rest/V4.0/javascript/guide/presentation.html)). Todo se hace en el [Back Office Vendedor](https://secure.micuentaweb.pe/vads-merchant/):
+
+1. **Notificación (IPN).** *Configuración → Reglas de notificaciones* → clic derecho en *URL de notificación al final del pago* → *Gestionar la regla*. En *URL de notificación de la API REST*, poner `https://kooalyedu.com/api/v1/pagos/izipay/ipn` tanto en modo TEST como en PRODUCTION, marcar *Reejecución automática en caso de fallo* y guardar.
+2. **Claves de TEST.** *Configuración → Tienda → Claves de API REST*. En el servidor:
+
+   ```bash
+   cd /var/lib/proyectos/KooalyEducation/empresa/despliegue && ./configurar-izipay.sh
+   ```
+
+   Comprueba las claves con Izipay antes de guardarlas. Con las de TEST, el formulario solo lo ven las cuentas de `IZIPAY_CUENTAS_PRUEBA`: las tarjetas de prueba son públicas, y cualquier otro cliente daría su suscripción por pagada sin pagar.
+3. **Las 4 pruebas obligatorias** que lista esa misma pestaña, pagando desde una cuenta de prueba. Al quedar en verde se habilita *Generar la contraseña y la clave HMAC-SHA-256 de producción*.
+4. **Claves de PRODUCCIÓN.** Guardarlas en un lugar seguro (el Back Office las oculta tras el primer pago real) y correr otra vez `./configurar-izipay.sh`.
+5. **Un pago real** de al menos S/ 7,80. En el detalle de la transacción, *Estado URL de notificación* tiene que decir *Enviado*. Después se puede anular desde *Gestión → Transacciones*.
 
 ## Copia de seguridad
 

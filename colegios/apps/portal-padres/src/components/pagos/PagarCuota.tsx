@@ -17,6 +17,10 @@ import { api, mensajeAmable, type FormasDePago, type OrdenIzipay } from '@kooaly
    prefiere transferir.
    ──────────────────────────────────────────────────────────── */
 
+/* La librería es CommonJS: al compilar para producción, el `import` entrega el
+   módulo entero y la librería queda un nivel más adentro, en `default`. */
+const Krypton = (KRGlue as unknown as { default?: typeof KRGlue }).default ?? KRGlue
+
 /** Tema del formulario, el mismo que usan los ejemplos oficiales de Izipay. */
 const TEMA_CSS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic-reset.css'
 const TEMA_JS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.js'
@@ -94,7 +98,7 @@ export default function PagarCuota({
     void (async () => {
       try {
         cargarTema()
-        const { KR } = await KRGlue.loadLibrary(orden.endpoint, orden.clavePublica)
+        const { KR } = await Krypton.loadLibrary(orden.endpoint, orden.clavePublica)
         if (!vigente) return
         kr = KR
         await KR.setFormConfig({ formToken: orden.formToken, 'kr-language': 'es-ES' })

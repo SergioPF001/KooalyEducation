@@ -99,7 +99,7 @@ export class EquipoController {
       porVencer,
       enImplementacion,
       actividad,
-      pagos: { modo: this.pagos.modo, ipn: this.pagos.urlIpn },
+      pagos: { modo: this.pagos.modo, ipn: this.pagos.urlIpn, prueba: this.pagos.prueba },
     };
   }
 

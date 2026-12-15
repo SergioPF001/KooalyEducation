@@ -262,3 +262,17 @@ button:not(:disabled),
     margin-bottom: 18px;
   }
 }
+
+/* Formulario de Izipay: al ancho del diálogo y con el botón del panel. Su tema
+   fija estos valores con !important, así que aquí también hace falta. */
+#formulario-izipay .kr-smart-form,
+#formulario-izipay .kr-smart-form .kr-embedded,
+#formulario-izipay .kr-smart-form .kr-smart-form-wrapper {
+  width: 100% !important;
+  max-width: none !important;
+}
+#formulario-izipay .kr-payment-button {
+  border-radius: 8px !important;
+  background-color: var(--color-on-surface) !important;
+  color: var(--color-surface) !important;
+}

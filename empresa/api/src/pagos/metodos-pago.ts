@@ -25,6 +25,7 @@ import {
   formTokenIzipay,
   leerRespuesta,
   llamarIzipay,
+  modoDePago,
   tarjetaDe,
   type RespuestaIzipay,
   type TarjetaIzipay,
@@ -96,7 +97,8 @@ export class MetodosPagoService {
 
   /** Empieza el registro de una tarjeta sin cobrar nada. */
   async iniciarRegistro(usuario: Usuario) {
-    if (this.config.PAGOS_MODO !== 'izipay') return { modo: this.config.PAGOS_MODO };
+    const modo = modoDePago(this.config, usuario.email);
+    if (modo !== 'izipay') return { modo };
     const ordenId = randomUUID();
     const formToken = await formTokenIzipay(this.config, 'Charge/CreateToken', {
       currency: 'PEN',

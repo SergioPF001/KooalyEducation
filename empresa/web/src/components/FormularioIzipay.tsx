@@ -3,8 +3,12 @@ import KRGlue from '@lyracom/embedded-form-glue'
 import { ShieldCheck } from 'lucide-react'
 import { mensajeAmable } from '../lib/api'
 
-const TEMA_CSS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic-reset.css'
-const TEMA_JS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/classic.js'
+/* La librería es CommonJS: al compilar para producción, el `import` entrega el
+   módulo entero y la librería queda un nivel más adentro, en `default`. */
+const Krypton = (KRGlue as unknown as { default?: typeof KRGlue }).default ?? KRGlue
+
+const TEMA_CSS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/neon-reset.min.css'
+const TEMA_JS = 'https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/neon.js'
 
 function cargarTema() {
   if (!document.querySelector(`link[href="${TEMA_CSS}"]`)) {
@@ -27,7 +31,8 @@ export interface RespuestaFormulario {
 }
 
 /**
- * El formulario incrustado de Izipay (pagar o registrar una tarjeta). Al
+ * El formulario inteligente de Izipay (pagar o registrar una tarjeta): la
+ * tarjeta desplegada y, si la tienda los tiene, los demás medios de pago. Al
  * enviarlo entrega la respuesta firmada para que la verifique la API; los
  * datos de la tarjeta nunca pasan por Kooaly.
  */
@@ -55,18 +60,20 @@ export default function FormularioIzipay({
     void (async () => {
       try {
         cargarTema()
-        const { KR } = await KRGlue.loadLibrary(endpoint, clavePublica)
+        const { KR } = await Krypton.loadLibrary(endpoint, clavePublica)
         if (!vigente) return
         kr = KR
         await KR.setFormConfig({ formToken, 'kr-language': 'es-ES' })
-        await KR.onError((error) => avisos.current.alFallar(error.errorMessage))
+        await KR.onError((error) => {
+          // Con el formulario a la vista, Izipay ya enseña el rechazo junto al botón de pago.
+          if (!document.querySelector('#formulario-izipay .kr-payment-button')) avisos.current.alFallar(error.errorMessage)
+        })
         await KR.onSubmit((r) => {
           avisos.current.alEnviar({ 'kr-answer': r.rawClientAnswer, 'kr-hash': r.hash, 'kr-hash-algorithm': r.hashAlgorithm })
           // Izipay exige `false` sincrónico para no redirigir.
           return false
         })
-        const { result } = await KR.attachForm('#formulario-izipay')
-        await KR.showForm(result.formId)
+        await KR.renderElements('#formulario-izipay')
       } catch (e) {
         if (vigente) avisos.current.alFallar(mensajeAmable(e))
       }
@@ -80,7 +87,7 @@ export default function FormularioIzipay({
   return (
     <div>
       <div id="formulario-izipay">
-        <div className="kr-embedded" />
+        <div className="kr-smart-form" kr-card-form-expanded="" />
       </div>
       <p className="mt-4 flex items-center gap-2 text-xs text-on-surface-variant">
         <ShieldCheck size={16} strokeWidth={2} /> Procesado por Izipay. Kooaly no ve ni guarda el número de tu tarjeta.

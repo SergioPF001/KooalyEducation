@@ -10,7 +10,16 @@ import { z } from 'zod';
  */
 const booleano = z.enum(['true', 'false']).transform((v) => v === 'true');
 
-const esquema = z
+/** Izipay nombra así sus contraseñas REST: `testpassword_…` y `prodpassword_…`. */
+const esDePrueba = (contrasena: string) => contrasena.startsWith('testpassword_');
+
+const lista = (texto: string | undefined) =>
+  (texto ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+export const esquema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     PUERTO: z.coerce.number().int().positive().default(3100),
@@ -63,6 +72,12 @@ const esquema = z
     IZIPAY_CONTRASENA: z.string().optional(),
     IZIPAY_CLAVE_PUBLICA: z.string().optional(),
     IZIPAY_CLAVE_HMAC: z.string().optional(),
+    /**
+     * Con claves de TEST en producción, las únicas cuentas que ven el formulario
+     * (correos separados por coma). Las tarjetas de prueba son públicas: sin esto,
+     * cualquier cliente daría su suscripción por pagada sin pagar.
+     */
+    IZIPAY_CUENTAS_PRUEBA: z.string().optional(),
   })
   .superRefine((c, ctx) => {
     if (
@@ -99,12 +114,33 @@ const esquema = z
           });
         }
       }
+      /* Las claves de TEST y las de producción se ven parecidas en el Back Office:
+         mezcladas, el formulario abre pero ningún pago se confirma. */
+      if (c.IZIPAY_CONTRASENA && c.IZIPAY_CLAVE_PUBLICA) {
+        if (esDePrueba(c.IZIPAY_CONTRASENA) !== c.IZIPAY_CLAVE_PUBLICA.includes(':testpublickey_')) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['IZIPAY_CLAVE_PUBLICA'],
+            message: 'La contraseña y la clave pública son de modos distintos (TEST y PRODUCCIÓN)',
+          });
+        }
+        if (c.IZIPAY_USUARIO && !c.IZIPAY_CLAVE_PUBLICA.startsWith(`${c.IZIPAY_USUARIO}:`)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['IZIPAY_CLAVE_PUBLICA'],
+            message: 'La clave pública no es de la tienda IZIPAY_USUARIO',
+          });
+        }
+      }
     }
   });
 
 export type Config = z.infer<typeof esquema> & {
   esProduccion: boolean;
   origenes: string[];
+  /** Las claves cargadas son las de TEST: las tarjetas de prueba pagan y no se cobra nada. */
+  izipayEnPrueba: boolean;
+  cuentasPrueba: string[];
 };
 
 let cache: Config | null = null;
@@ -123,10 +159,9 @@ export function leerConfig(): Config {
   cache = {
     ...c,
     esProduccion: c.NODE_ENV === 'production',
-    origenes: (c.ORIGENES_PERMITIDOS ?? c.URL_WEB)
-      .split(',')
-      .map((o) => o.trim().replace(/\/$/, ''))
-      .filter(Boolean),
+    origenes: lista(c.ORIGENES_PERMITIDOS ?? c.URL_WEB).map((o) => o.replace(/\/$/, '')),
+    izipayEnPrueba: c.PAGOS_MODO === 'izipay' && esDePrueba(c.IZIPAY_CONTRASENA ?? ''),
+    cuentasPrueba: lista(c.IZIPAY_CUENTAS_PRUEBA).map((x) => x.toLowerCase()),
   };
   return cache;
 }

@@ -113,7 +113,7 @@ La empresa cobra con **su propia** cuenta de Izipay (formulario incrustado V4, `
 
 - En desarrollo, `PAGOS_MODO=simulado`: el cliente ve un botón que confirma el pago sin cobrar. La API no arranca con ese modo en producción.
 - Producción sin credenciales todavía, `PAGOS_MODO=inactivo`: nadie puede pagar en línea; el cliente ve cómo pagar por transferencia y el equipo registra el pago.
-- En producción, `PAGOS_MODO=izipay` con las cuatro credenciales de la tienda (`IZIPAY_*`). En el Back Office de Izipay hay que configurar como URL de notificación `https://<api-de-la-empresa>/api/v1/pagos/izipay/ipn` (el resumen del panel muestra la URL calculada).
+- En producción, `PAGOS_MODO=izipay` con las cuatro credenciales de la tienda (`IZIPAY_*`). Los pasos en el Back Office y las pruebas obligatorias están en [`empresa/despliegue/`](empresa/despliegue/README.md#activar-la-pasarela).
 
 ### Correos
 

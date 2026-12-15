@@ -12,7 +12,7 @@ interface Resumen {
   porVencer: { id: string; concepto: string; monto: number; vence_en: string; dias: number; suscripcion_id: string; nombre_institucion: string; suscripcion_estado: EstadoSuscripcion }[]
   enImplementacion: { id: string; nombre_institucion: string; implementacion: Record<string, boolean>; actualizado_en: string }[]
   actividad: { id: string; tipo: string; texto: string; creado_en: string; autor: string | null; institucion: string | null; solicitud_id: string | null; suscripcion_id: string | null }[]
-  pagos: { modo: 'izipay' | 'inactivo' | 'simulado'; ipn: string }
+  pagos: { modo: 'izipay' | 'inactivo' | 'simulado'; ipn: string; prueba: { cuentas: string[] } | null }
 }
 
 function CabeceraPanel({ icono, titulo, enlace }: { icono: ReactNode; titulo: string; enlace?: string }) {
@@ -83,6 +83,7 @@ export default function Resumen() {
   return <>
     <Encabezado titulo="Resumen" descripcion="Actividad comercial y operativa de Kooaly." />
     {r.pagos.modo === 'inactivo' && <div className="mb-5"><Aviso tono="aviso" titulo="El pago en línea está apagado">Faltan las credenciales de la pasarela (<code>PAGOS_MODO=inactivo</code>): los clientes ven cómo pagar por transferencia y el equipo registra esos pagos en la suscripción. Al configurarla, la URL de notificación (IPN) es <code>{r.pagos.ipn}</code>.</Aviso></div>}
+    {r.pagos.prueba && <div className="mb-5"><Aviso tono="aviso" titulo="La pasarela tiene las claves de prueba">Con ellas no se cobra dinero real. Solo ven el formulario de tarjeta: {r.pagos.prueba.cuentas.join(', ') || 'ninguna cuenta'}; los demás clientes siguen viendo cómo pagar por transferencia. Pasa a producción con <code>configurar-izipay.sh</code>.</Aviso></div>}
     {r.pagos.modo === 'simulado' && <div className="mb-5"><Aviso tono="aviso" titulo="Pagos en modo de prueba">Izipay no está configurado (<code>PAGOS_MODO=simulado</code>): los clientes ven un botón que confirma el pago sin cobrar. En producción, configura las credenciales y la IPN en <code>{r.pagos.ipn}</code>.</Aviso></div>}
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

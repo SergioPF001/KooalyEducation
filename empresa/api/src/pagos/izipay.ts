@@ -8,6 +8,22 @@ export const ESTATICOS_IZIPAY = 'https://static.micuentaweb.pe';
 
 const log = new Logger('Izipay');
 
+/**
+ * Cómo paga este cliente. Con claves de TEST en producción solo entran al
+ * formulario las cuentas de prueba; para los demás el pago en línea sigue
+ * apagado, porque cualquiera conoce las tarjetas de prueba.
+ */
+export function modoDePago(
+  config: Pick<Config, 'PAGOS_MODO' | 'esProduccion' | 'izipayEnPrueba' | 'cuentasPrueba'>,
+  email: string,
+): Config['PAGOS_MODO'] {
+  if (!config.izipayEnPrueba || !config.esProduccion) return config.PAGOS_MODO;
+  return config.cuentasPrueba.includes(email.toLowerCase()) ? 'izipay' : 'inactivo';
+}
+
+/** Izipay respondió y dijo que no (a diferencia de no haber podido conectar). */
+export class RechazoIzipay extends ServiceUnavailableException {}
+
 /** Lo que Izipay devuelve en `kr-answer` (y en la IPN), en lo que importa aquí. */
 export interface RespuestaIzipay {
   orderStatus?: string;
@@ -90,7 +106,7 @@ export async function llamarIzipay<T extends Record<string, unknown>>(
     log.error(
       `${ruta} rechazado: ${datos?.answer?.errorCode ?? respuesta.status} ${datos?.answer?.errorMessage ?? ''}`,
     );
-    throw new ServiceUnavailableException('Izipay no pudo procesar el pedido. Inténtalo en unos minutos.');
+    throw new RechazoIzipay('Izipay no pudo procesar el pedido. Inténtalo en unos minutos.');
   }
   return datos.answer;
 }
@@ -104,6 +120,24 @@ export async function formTokenIzipay(
   const answer = await llamarIzipay<{ formToken?: string }>(config, ruta, cuerpo);
   if (!answer.formToken) throw new ServiceUnavailableException('Izipay no devolvió el formulario de pago.');
   return answer.formToken;
+}
+
+/**
+ * El formToken de un pago, ofreciendo guardar la tarjeta. Guardarlas es una
+ * opción que Izipay activa por tienda: sin ella rechaza el pedido entero, y se
+ * repite como un pago simple en vez de dejar al cliente sin poder pagar.
+ */
+export async function formTokenDePago(config: Config, cuerpo: Record<string, unknown>): Promise<string> {
+  try {
+    return await formTokenIzipay(config, 'Charge/CreatePayment', {
+      ...cuerpo,
+      formAction: 'ASK_REGISTER_PAY',
+    });
+  } catch (e) {
+    if (!(e instanceof RechazoIzipay)) throw e;
+    log.warn('Izipay no aceptó ofrecer guardar la tarjeta; se pide un pago simple');
+    return formTokenIzipay(config, 'Charge/CreatePayment', cuerpo);
+  }
 }
 
 /** `kr-answer` y `kr-hash` tal como los manda Izipay. */
