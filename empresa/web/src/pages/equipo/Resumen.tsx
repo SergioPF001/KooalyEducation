@@ -93,9 +93,9 @@ export default function Resumen() {
       <Metrica titulo="Solicitudes por revisar" valor={c.solicitudes_revision} detalle={`${c.solicitudes_observadas} por corregir · ${c.clientes} clientes`} icono={<ClipboardList size={21} />} tono="rosa" a="/equipo/solicitudes" />
     </div>
 
-    <div className="mt-6 grid gap-5 xl:grid-cols-[1.25fr_1fr]"><ComparativaIngresos actual={r.ingresos.mes} anterior={r.ingresos.mes_anterior} variacion={variacion} /><EstadoOperacion conteos={c} /></div>
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[1.25fr_1fr]"><ComparativaIngresos actual={r.ingresos.mes} anterior={r.ingresos.mes_anterior} variacion={variacion} /><EstadoOperacion conteos={c} /></div>
 
-    <div className="mt-6 grid gap-5 xl:grid-cols-[1.25fr_1fr]">
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[1.25fr_1fr]">
       <Tarjeta>
         <CabeceraPanel icono={<AlarmClock size={17} />} titulo="Cobros por vencer · 7 días" enlace="/equipo/suscripciones" />
         {r.porVencer.length === 0 ? <p className="py-12 text-center text-sm text-on-surface-variant">No hay cobros por vencer esta semana.</p> : <div className="-mx-5 overflow-x-auto sm:-mx-6"><table className="w-full min-w-[530px] text-left text-xs"><thead><tr><th className="px-6 py-3">Institución</th><th className="px-4 py-3">Concepto</th><th className="px-4 py-3">Vence</th><th className="px-6 py-3 text-right">Monto</th></tr></thead><tbody>{r.porVencer.map((p) => <tr key={p.id}><td className="px-6 py-3 font-semibold"><Link to={`/equipo/suscripciones/${p.suscripcion_id}`} className="hover:underline">{p.nombre_institucion}</Link></td><td className="px-4 py-3 text-text-secondary">{p.concepto}</td><td className={unir('px-4 py-3 whitespace-nowrap', p.dias < 0 ? 'text-error' : 'text-text-secondary')}>{textoDias(p.dias)}</td><td className="px-6 py-3 text-right font-semibold tabular-nums">{soles(p.monto)}</td></tr>)}</tbody></table></div>}

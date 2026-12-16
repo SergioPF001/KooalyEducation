@@ -125,6 +125,16 @@ export interface Cobro {
   metodo: string | null
   referencia: string | null
   comprobante: number | null
+  /** Pago que el cliente avisó y el equipo todavía no confirma. */
+  informado: { metodo: MedioManual; operacion: string; en: string } | null
+}
+
+export type MedioManual = 'yape' | 'plin' | 'transferencia'
+
+export interface FormasPago {
+  yape: { numero: string; titular: string } | null
+  plin: { numero: string; titular: string } | null
+  cuentas: { banco: string; numero: string; cci?: string; titular: string }[]
 }
 
 export type Portal = 'alumnos' | 'profesores' | 'padres' | 'admin'

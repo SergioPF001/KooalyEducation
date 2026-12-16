@@ -14,6 +14,7 @@ import Resumen from './pages/equipo/Resumen'
 import { SolicitudEquipo, Solicitudes } from './pages/equipo/Solicitudes'
 import { SuscripcionEquipo, Suscripciones } from './pages/equipo/Suscripciones'
 import { Clientes, Miembros, Recordatorios } from './pages/equipo/Ajustes'
+import FormasPago from './pages/equipo/FormasPago'
 import { Facturacion, FacturasEquipo } from './pages/Facturacion'
 
 /** Sin sesión, al ingreso (y de vuelta a donde iba); con otro rol, a su inicio. */
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="equipo/clientes" element={<Exige roles={EQUIPO}><Clientes /></Exige>} />
           <Route path="equipo/facturas" element={<Exige roles={EQUIPO}><FacturasEquipo /></Exige>} />
           <Route path="equipo/recordatorios" element={<Exige roles={EQUIPO}><Recordatorios /></Exige>} />
+          <Route path="equipo/formas-pago" element={<Exige roles={['admin']}><FormasPago /></Exige>} />
           <Route path="equipo/miembros" element={<Exige roles={['admin']}><Miembros /></Exige>} />
         </Route>
 

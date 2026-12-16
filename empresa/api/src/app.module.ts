@@ -12,6 +12,7 @@ import { CorreoService } from './correo/correo.service';
 import { EquipoController } from './equipo/equipo.controller';
 import { FacturasController } from './facturas/facturas';
 import { NotificacionesController } from './notificaciones/notificaciones';
+import { FormasPagoController, FormasPagoService } from './pagos/formas-pago';
 import { MetodosPagoController, MetodosPagoService } from './pagos/metodos-pago';
 import { PagosController } from './pagos/pagos.controller';
 import { PagosService } from './pagos/pagos.service';
@@ -51,6 +52,7 @@ class SaludController {
     NotificacionesController,
     FacturasController,
     MetodosPagoController,
+    FormasPagoController,
   ],
   providers: [
     { provide: CONFIG, useFactory: leerConfig },
@@ -62,6 +64,7 @@ class SaludController {
     SuscripcionesService,
     PagosService,
     MetodosPagoService,
+    FormasPagoService,
     TicketsService,
     RecordatoriosService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },

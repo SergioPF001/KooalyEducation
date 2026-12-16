@@ -34,6 +34,11 @@ export function TablaCobros({ s, acciones }: { s: Suscripcion; acciones?: (c: Su
                   {c.periodo_inicio ? `${fecha(c.periodo_inicio)} – ${fecha(c.periodo_fin)}` : 'Periodo desde la entrega de los portales'}
                   {c.estado === 'pagado' && ` · ${METODO_PAGO[c.metodo ?? ''] ?? c.metodo}${c.referencia ? ` (${c.referencia})` : ''}`}
                 </p>
+                {c.estado === 'pendiente' && c.informado && (
+                  <p className="text-xs font-medium text-text-secondary">
+                    Por confirmar: {METODO_PAGO[c.informado.metodo]}, operación {c.informado.operacion}
+                  </p>
+                )}
               </td>
               <td className="px-3 py-3 whitespace-nowrap">{fecha(c.vence_en)}</td>
               <td className="px-3 py-3 text-right font-semibold whitespace-nowrap">{soles(c.monto)}</td>
@@ -245,13 +250,18 @@ export default function SuscripcionPagina() {
             <p className={unir('mt-1 text-sm font-medium', diasHasta(pendiente.vence_en) < 0 ? 'text-error' : 'text-text-secondary')}>
               Vence {textoDias(diasHasta(pendiente.vence_en))} · {fecha(pendiente.vence_en)}
             </p>
+            {pendiente.informado && (
+              <p className="mt-2 text-sm text-text-secondary">
+                Estamos comprobando tu pago por {METODO_PAGO[pendiente.informado.metodo]} (operación {pendiente.informado.operacion}). No hace falta que pagues otra vez.
+              </p>
+            )}
           </div>
-          <Boton icono={<CreditCard size={16} />} className="h-11 px-6" onClick={() => setPagando(pendiente)}>Pagar ahora</Boton>
+          <Boton variante={pendiente.informado ? 'secundario' : 'primario'} icono={<CreditCard size={16} />} className="h-11 shrink-0 px-6" onClick={() => setPagando(pendiente)}>{pendiente.informado ? 'Corregir o pagar de otra forma' : 'Pagar ahora'}</Boton>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="flex min-w-0 flex-col gap-6">
           {s.estado === 'en_implementacion' && (
             <Tarjeta titulo="Configurando tus portales" icono={ic(Server)}>
               <p className="mb-5 text-sm text-text-secondary">Nuestro equipo está preparando el servidor, el dominio y los cuatro portales de tu institución. Te avisaremos por correo cuando estén listos.</p>
@@ -283,7 +293,7 @@ export default function SuscripcionPagina() {
           </Tarjeta>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <Tarjeta titulo="Detalle">
             <Ficha
               filas={[

@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, CircleCheck, CreditCard, FlaskConical, LoaderCircle, MessageCircle, Plus } from 'lucide-react'
+import { Check, CircleCheck, CreditCard, FlaskConical, Landmark, LoaderCircle, MessageCircle, Smartphone } from 'lucide-react'
 import { api, mensajeAmable } from '../lib/api'
-import { soles } from '../lib/formato'
-import type { MetodoPago } from '../lib/tipos'
+import { mediosDe, soles, TITULO_MEDIO } from '../lib/formato'
+import type { FormasPago, MedioManual, MetodoPago } from '../lib/tipos'
 import { Aviso, Boton, Dialogo, unir } from './ui'
+import PagoManual from './PagoManual'
 import FormularioIzipay, { type RespuestaFormulario } from './FormularioIzipay'
 
 type Orden =
   | { modo: 'simulado' | 'inactivo'; cobroId: string; monto: number; concepto: string }
   | { modo: 'izipay'; cobroId: string; monto: number; concepto: string; ordenId: string; formToken: string; clavePublica: string; endpoint: string }
 
-type Etapa = 'preparando' | 'elegir' | 'formulario' | 'verificando' | 'pagado' | 'rechazado' | 'pendiente' | 'error'
+type Etapa = 'preparando' | 'elegir' | 'formulario' | 'manual' | 'verificando' | 'pagado' | 'rechazado' | 'pendiente' | 'error'
+
+function IconoMedio({ id }: { id: string }) {
+  const Icono = id === 'yape' || id === 'plin' ? Smartphone : id === 'transferencia' ? Landmark : CreditCard
+  return <Icono size={18} strokeWidth={2} className="shrink-0 text-on-surface-variant" />
+}
 
 /** Producción sin la pasarela conectada todavía: se explica cómo pagar, no se enseña un formulario que no cobra. */
 export function PagoEnLineaPronto({ asunto }: { asunto: string }) {
@@ -47,13 +53,16 @@ export function TextoTarjeta({ m }: { m: MetodoPago }) {
 }
 
 /**
- * Pago de un cobro de la suscripción: con una tarjeta guardada (un toque) o
- * con una nueva en el formulario de Izipay, que ofrece guardarla. En
+ * Pago de un cobro de la suscripción: con una tarjeta guardada (un toque), con
+ * una nueva en el formulario de Izipay, que ofrece guardarla, o por Yape, Plin
+ * o transferencia a las cuentas que el equipo haya configurado. En
  * desarrollo (`PAGOS_MODO=simulado`) un botón confirma sin cobrar.
  */
 export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerrar, onPagado }: { cobroId: string; monto: number; concepto: string; abierto: boolean; onCerrar: () => void; onPagado: () => void }) {
   const [tarjetas, setTarjetas] = useState<MetodoPago[]>([])
-  const [elegida, setElegida] = useState<string | 'nueva'>('nueva')
+  const [formas, setFormas] = useState<FormasPago | null>(null)
+  /** El id de una tarjeta guardada, `nueva` o un medio fuera de la pasarela. */
+  const [elegida, setElegida] = useState<string>('nueva')
   const [orden, setOrden] = useState<Orden | null>(null)
   const [etapa, setEtapa] = useState<Etapa>('preparando')
   const [fallo, setFallo] = useState<string | null>(null)
@@ -75,13 +84,15 @@ export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerra
     avisado.current = false
     setFallo(null)
     setEtapa('preparando')
-    api<MetodoPago[]>('/metodos-pago')
-      .then((lista) => {
-        setTarjetas(lista)
-        setElegida(lista.find((m) => m.predeterminado)?.id ?? lista[0]?.id ?? 'nueva')
-        setEtapa('elegir')
-      })
-      .catch(() => setEtapa('elegir'))
+    void Promise.all([
+      api<MetodoPago[]>('/metodos-pago').catch(() => [] as MetodoPago[]),
+      api<FormasPago>('/formas-pago').catch(() => null),
+    ]).then(([lista, medios]) => {
+      setTarjetas(lista)
+      setFormas(medios)
+      setElegida(lista.find((m) => m.predeterminado)?.id ?? lista[0]?.id ?? 'nueva')
+      setEtapa('elegir')
+    })
   }, [abierto, cobroId])
 
   // Si el resultado quedó en el aire, la IPN de Izipay todavía puede confirmarlo.
@@ -96,7 +107,15 @@ export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etapa, orden])
 
+  const medios = mediosDe(formas)
+  const manual = medios.find((m) => m === elegida)
+
   async function continuar() {
+    if (manual) {
+      setFallo(null)
+      setEtapa('manual')
+      return
+    }
     setOcupado(true)
     setFallo(null)
     try {
@@ -161,9 +180,9 @@ export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerra
 
       {etapa === 'elegir' && (
         <div className="flex flex-col gap-4">
-          {tarjetas.length > 0 && (
+          {tarjetas.length + medios.length > 0 && (
             <div role="radiogroup" aria-label="Medio de pago" className="flex flex-col gap-2">
-              {[...tarjetas.map((m) => ({ id: m.id, m })), { id: 'nueva', m: null }].map(({ id, m }) => (
+              {[...tarjetas.map((m) => ({ id: m.id, m })), { id: 'nueva', m: null }, ...medios.map((id) => ({ id, m: null }))].map(({ id, m }) => (
                 <button
                   key={id}
                   type="button"
@@ -175,17 +194,21 @@ export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerra
                     elegida === id ? 'border-on-surface ring-1 ring-on-surface' : 'border-outline-variant hover:border-border-hover',
                   )}
                 >
-                  {m ? <CreditCard size={18} strokeWidth={2} className="shrink-0 text-on-surface-variant" /> : <Plus size={18} strokeWidth={2} className="shrink-0 text-on-surface-variant" />}
-                  <span className="min-w-0 flex-1">{m ? <TextoTarjeta m={m} /> : <span className="text-sm font-semibold">Usar otra tarjeta</span>}</span>
+                  <IconoMedio id={id} />
+                  <span className="min-w-0 flex-1">{m ? <TextoTarjeta m={m} /> : <span className="text-sm font-semibold">{id !== 'nueva' ? TITULO_MEDIO[id as MedioManual] : tarjetas.length ? 'Usar otra tarjeta' : 'Tarjeta de crédito o débito'}</span>}</span>
                   {elegida === id && <Check size={16} strokeWidth={3} className="shrink-0" />}
                 </button>
               ))}
             </div>
           )}
           <Boton onClick={() => void continuar()} cargando={ocupado} className="h-11">
-            {elegida === 'nueva' ? 'Continuar' : `Pagar ${soles(monto)}`}
+            {elegida === 'nueva' || manual ? 'Continuar' : `Pagar ${soles(monto)}`}
           </Boton>
         </div>
+      )}
+
+      {etapa === 'manual' && manual && formas && (
+        <PagoManual cobroId={cobroId} monto={monto} medio={manual} formas={formas} onInformado={onPagado} onVolver={() => setEtapa('elegir')} onCerrar={onCerrar} />
       )}
 
       {etapa === 'formulario' && orden?.modo === 'inactivo' && <PagoEnLineaPronto asunto={`Hola, quiero pagar por transferencia mi suscripción de Kooaly: ${concepto} (${soles(monto)}).`} />}

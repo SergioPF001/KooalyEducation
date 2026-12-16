@@ -45,7 +45,7 @@ interface Comprobante {
 }
 
 const METODO: Record<string, string> = {
-  izipay: 'Tarjeta (Izipay)',
+  izipay: 'Pago en línea (Izipay)',
   simulado: 'Pago de prueba',
   transferencia: 'Transferencia bancaria',
   deposito: 'Depósito',

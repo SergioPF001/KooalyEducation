@@ -164,11 +164,12 @@ export function SuscripcionEquipo() {
           </Aviso>
         )}
         {s.estado === 'cancelada' && s.motivo_cancelacion && <Aviso tono="aviso" titulo="Motivo de la cancelación">{s.motivo_cancelacion}</Aviso>}
-        {s.estado === 'pendiente_pago' && <Aviso tono="info">Esperando el primer pago del cliente. Si pagó por transferencia u otro medio, regístralo en la tabla de cobros.</Aviso>}
+        {s.cobros.some((c) => c.estado === 'pendiente' && c.informado) && <Aviso tono="aviso" titulo="El cliente informó un pago">Comprueba en tu cuenta que el dinero llegó con ese número de operación y confírmalo en la tabla de cobros.</Aviso>}
+        {s.estado === 'pendiente_pago' && !s.cobros.some((c) => c.informado) && <Aviso tono="info">Esperando el primer pago del cliente. Si pagó por transferencia u otro medio, regístralo en la tabla de cobros.</Aviso>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <Tarjeta
             titulo="Implementación"
             icono={<Server size={18} strokeWidth={2} className="text-on-surface-variant" />}
@@ -229,7 +230,7 @@ export function SuscripcionEquipo() {
                     <button type="button" title="Enviar recordatorio ahora" aria-label="Enviar recordatorio" onClick={() => void hacer(`rec${c.id}`, 'POST', `/recordatorios/cobros/${c.id}`, undefined, 'Recordatorio enviado.')} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
                       <BellRing size={16} strokeWidth={2} />
                     </button>
-                    <button type="button" title="Registrar pago manual" aria-label="Registrar pago manual" onClick={() => { setTexto(''); setDialogo({ tipo: 'pago', cobroId: c.id }) }} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
+                    <button type="button" title={c.informado ? 'Confirmar el pago informado' : 'Registrar pago manual'} aria-label={c.informado ? 'Confirmar el pago informado' : 'Registrar pago manual'} onClick={() => { setTexto(c.informado?.operacion ?? ''); setMetodo(c.informado?.metodo ?? 'transferencia'); setDialogo({ tipo: 'pago', cobroId: c.id }) }} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-on-surface">
                       <CreditCard size={16} strokeWidth={2} />
                     </button>
                     <button type="button" title="Anular cobro" aria-label="Anular cobro" onClick={() => { setTexto(''); setDialogo({ tipo: 'anular', cobroId: c.id }) }} className="rounded-[8px] p-2 text-on-surface-variant hover:bg-surface-hover hover:text-error">
@@ -242,7 +243,7 @@ export function SuscripcionEquipo() {
           </Tarjeta>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <Tarjeta titulo="Detalle">
             <Ficha
               filas={[

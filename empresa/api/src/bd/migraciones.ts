@@ -269,6 +269,14 @@ CREATE TABLE registros_tarjeta (
 ALTER TABLE ordenes_pago ADD COLUMN metodo_pago_id uuid REFERENCES metodos_pago(id);
 `,
   },
+  {
+    id: '004_pago_informado',
+    sql: `
+-- Yape, Plin o transferencia que el cliente dice haber hecho: { metodo, operacion, en }.
+-- No cambia el estado del cobro; lo confirma el equipo al ver el dinero en su cuenta.
+ALTER TABLE cobros ADD COLUMN informado jsonb;
+`,
+  },
 ];
 
 /**

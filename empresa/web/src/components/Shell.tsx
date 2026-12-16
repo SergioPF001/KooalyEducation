@@ -16,6 +16,7 @@ import {
   UserRound,
   UsersRound,
   X,
+  Landmark,
 } from 'lucide-react'
 import { useSesion } from '../lib/sesion'
 import BotonPortal from './BotonPortal'
@@ -60,7 +61,7 @@ function grupos(rol: string): { titulo: string; items: Enlace[] }[] {
       titulo: 'Ajustes',
       items: [
         { a: '/equipo/recordatorios', texto: 'Recordatorios', icono: BellRing },
-        ...(rol === 'admin' ? [{ a: '/equipo/miembros', texto: 'Equipo', icono: UsersRound }] : []),
+        ...(rol === 'admin' ? [{ a: '/equipo/formas-pago', texto: 'Formas de pago', icono: Landmark }, { a: '/equipo/miembros', texto: 'Equipo', icono: UsersRound }] : []),
         { a: '/cuenta', texto: 'Mi cuenta', icono: UserRound },
       ],
     },
@@ -150,7 +151,7 @@ function MenuCuenta() {
 
 const NOMBRES_RUTA: Record<string, string> = {
   equipo: 'Resumen', solicitudes: 'Solicitudes', suscripciones: 'Suscripciones',
-  clientes: 'Clientes', facturas: 'Facturas', facturacion: 'Facturación', recordatorios: 'Recordatorios',
+  clientes: 'Clientes', facturas: 'Facturas', facturacion: 'Facturación', recordatorios: 'Recordatorios', 'formas-pago': 'Formas de pago',
   miembros: 'Equipo', soporte: 'Soporte', cuenta: 'Mi cuenta',
 }
 

@@ -119,7 +119,7 @@ export class SuscripcionesService {
     const [cliente, cobros, actividad, recordatorios] = await Promise.all([
       this.bd.uno(`SELECT id, nombre, email, telefono FROM usuarios WHERE id = $1`, [s.cliente_id]),
       this.bd.consultar(
-        `SELECT id, concepto, periodo_inicio, periodo_fin, monto, vence_en, estado, pagado_en, metodo, referencia, comprobante
+        `SELECT id, concepto, periodo_inicio, periodo_fin, monto, vence_en, estado, pagado_en, metodo, referencia, comprobante, informado
            FROM cobros WHERE suscripcion_id = $1 ${equipo ? '' : `AND estado <> 'anulado'`}
           ORDER BY vence_en DESC, creado_en DESC`,
         [s.id],
@@ -499,7 +499,7 @@ export class SuscripcionesService {
         datos: [
           ['Concepto', cobro.concepto],
           ['Monto', soles(cobro.monto)],
-          ['Medio', pago.metodo === 'izipay' ? 'Tarjeta (Izipay)' : pago.metodo],
+          ['Medio', pago.metodo === 'izipay' ? 'Pago en línea (Izipay)' : pago.metodo],
           ...(cobro.periodo_fin
             ? ([['Cubre hasta', fechaLarga(cobro.periodo_fin)]] as [string, string][])
             : []),

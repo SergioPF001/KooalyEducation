@@ -70,6 +70,9 @@ cp -p "$ARCHIVO" "$ARCHIVO.anterior"
 mv "$NUEVO" "$ARCHIVO"
 
 if docker compose up -d --wait api >/dev/null 2>&1; then
+  # Los formularios ya abiertos son del modo anterior: que se pidan de nuevo.
+  docker compose exec -T bd psql -U postgres -d kooaly_empresa -qc \
+    "UPDATE ordenes_pago SET form_token = NULL WHERE estado = 'pendiente'" >/dev/null 2>&1 || true
   echo "✓ Listo: Izipay activo en modo $MODO."
   [ "$MODO" = TEST ] && echo "  Formulario visible solo para: $CUENTAS"
   echo "  URL de notificación (IPN): https://kooalyedu.com/api/v1/pagos/izipay/ipn"

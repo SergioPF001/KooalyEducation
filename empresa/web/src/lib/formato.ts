@@ -1,4 +1,4 @@
-import type { EstadoCobro, EstadoSolicitud, EstadoSuscripcion, EstadoTicket, Plan, TipoInstitucion } from './tipos'
+import type { EstadoCobro, EstadoSolicitud, EstadoSuscripcion, EstadoTicket, FormasPago, MedioManual, Plan, TipoInstitucion } from './tipos'
 
 export const soles = (monto: number | null | undefined) =>
   `S/ ${Number(monto ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -90,7 +90,7 @@ export const CATEGORIA_TICKET: Record<string, string> = {
 }
 
 export const METODO_PAGO: Record<string, string> = {
-  izipay: 'Tarjeta (Izipay)',
+  izipay: 'Pago en línea (Izipay)',
   simulado: 'Pago de prueba',
   transferencia: 'Transferencia',
   deposito: 'Depósito',
@@ -130,3 +130,9 @@ export const loginDelPortal = (url: string) => {
     return url
   }
 }
+
+export const TITULO_MEDIO: Record<MedioManual, string> = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia bancaria' }
+
+/** Los medios fuera de la pasarela que Kooaly tiene configurados. */
+export const mediosDe = (f: FormasPago | null): MedioManual[] =>
+  f ? [...(f.yape ? (['yape'] as const) : []), ...(f.plin ? (['plin'] as const) : []), ...(f.cuentas.length ? (['transferencia'] as const) : [])] : []

@@ -73,6 +73,11 @@ Izipay (formulario inteligente de `micuentaweb.pe`, [guía oficial](https://secu
 4. **Claves de PRODUCCIÓN.** Guardarlas en un lugar seguro (el Back Office las oculta tras el primer pago real) y correr otra vez `./configurar-izipay.sh`.
 5. **Un pago real** de al menos S/ 7,80. En el detalle de la transacción, *Estado URL de notificación* tiene que decir *Enviado*. Después se puede anular desde *Gestión → Transacciones*.
 
+### Yape, Plin y otros medios
+
+- **Dentro de Izipay**, con confirmación automática: los activa Izipay en la tienda. El formulario muestra los que la tienda tenga, sin tocar código.
+- **Fuera de Izipay**: un administrador carga el Yape, el Plin y las cuentas bancarias en *Formas de pago*. El cliente paga, informa su número de operación y el equipo lo confirma en la suscripción. Informar no da el cobro por pagado.
+
 ## Copia de seguridad
 
 ```bash
