@@ -12,7 +12,13 @@ export interface Usuario {
   rol: Rol;
 }
 
-export const COOKIE_SESION = 'kooaly_empresa_sesion';
+/**
+ * En producción lleva el prefijo `__Host-`: el navegador solo la acepta por
+ * HTTPS y de este mismo dominio, así que ningún subdominio puede plantar la
+ * suya. En desarrollo (http) ese prefijo no funciona.
+ */
+export const cookieSesion = (esProduccion: boolean) =>
+  esProduccion ? '__Host-kooaly_sesion' : 'kooaly_empresa_sesion';
 
 export type PeticionConUsuario = Request & { usuario?: Usuario; sesionId?: string };
 

@@ -50,7 +50,9 @@ services:
       PUERTO: "3100"
       DB_HOST: bd
       DB_PORT: "5432"
-      DB_USER: kooaly_empresa
+      # La API atiende con un rol sin privilegios, sujeto a RLS; el dueño solo migra al arrancar.
+      DB_USER: kooaly_api
+      DB_DUENO_USUARIO: kooaly_empresa
       DB_NAME: kooaly_empresa
       TZ: America/Lima
     ports: ["127.0.0.1:18092:3100"]

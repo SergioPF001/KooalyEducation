@@ -168,7 +168,7 @@ export function SuscripcionEquipo() {
         {s.estado === 'pendiente_pago' && !s.cobros.some((c) => c.informado) && <Aviso tono="info">Esperando el primer pago del cliente. Si pagó por transferencia u otro medio, regístralo en la tabla de cobros.</Aviso>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-6">
           <Tarjeta
             titulo="Implementación"

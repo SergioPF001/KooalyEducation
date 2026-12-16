@@ -25,7 +25,7 @@ import {
   RestablecerDto,
 } from './auth.dto';
 import { AuthService } from './auth.service';
-import { COOKIE_SESION, Publico, UsuarioActual, type PeticionConUsuario, type Usuario } from './sesion';
+import { cookieSesion, Publico, UsuarioActual, type PeticionConUsuario, type Usuario } from './sesion';
 
 /** Pocos intentos por minuto en lo que se presta a fuerza bruta. */
 const ESTRICTO = { default: { limit: 8, ttl: 60_000 } };
@@ -41,7 +41,7 @@ export class AuthController {
 
   private async entregarSesion(usuario: Usuario, req: Request, res: Response) {
     const token = await this.auth.abrirSesion(usuario.id, req.ip, req.headers['user-agent']);
-    res.cookie(COOKIE_SESION, token, {
+    res.cookie(cookieSesion(this.config.esProduccion), token, {
       httpOnly: true,
       sameSite: 'lax',
       secure: this.config.esProduccion,
@@ -87,7 +87,12 @@ export class AuthController {
   @Post('salir')
   async salir(@Req() req: PeticionConUsuario, @Res({ passthrough: true }) res: Response) {
     if (req.sesionId) await this.auth.cerrarSesion(req.sesionId);
-    res.clearCookie(COOKIE_SESION, { path: '/' });
+    res.clearCookie(cookieSesion(this.config.esProduccion), {
+      path: '/',
+      secure: this.config.esProduccion,
+      httpOnly: true,
+      sameSite: 'lax',
+    });
   }
 
   @Get('yo')

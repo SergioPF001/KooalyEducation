@@ -1,13 +1,15 @@
 import {
   ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { CONFIG, type Config } from '../config';
 import { AuthService } from './auth.service';
-import { COOKIE_SESION, type PeticionConUsuario, type Rol } from './sesion';
+import { cookieSesion, type PeticionConUsuario, type Rol } from './sesion';
 
 /**
  * Guardia global: toda ruta exige sesión salvo las marcadas con `@Publico()`,
@@ -18,13 +20,16 @@ export class GuardiaSesion implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly auth: AuthService,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const objetivos = [ctx.getHandler(), ctx.getClass()];
     const publico = this.reflector.getAllAndOverride<boolean>('publico', objetivos);
     const peticion = ctx.switchToHttp().getRequest<PeticionConUsuario>();
-    const token = (peticion.cookies as Record<string, string> | undefined)?.[COOKIE_SESION];
+    const token = (peticion.cookies as Record<string, string> | undefined)?.[
+      cookieSesion(this.config.esProduccion)
+    ];
 
     const sesion = token ? await this.auth.sesionDe(token) : null;
     if (sesion) {

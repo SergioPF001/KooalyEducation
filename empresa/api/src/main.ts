@@ -11,8 +11,8 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { Bd } from './bd/bd.service';
-import { migrar } from './bd/migraciones';
+import { crearPoolDueno } from './bd/bd.service';
+import { migrar, prepararRolApi } from './bd/migraciones';
 import { leerConfig } from './config';
 
 /**
@@ -43,7 +43,14 @@ async function arrancar() {
   const log = new Logger('Arranque');
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
-  await migrar(app.get(Bd).pool, (m) => log.log(m));
+  // El dueño de las tablas solo se usa aquí; la API atiende con un rol sin privilegios.
+  const dueno = crearPoolDueno(config);
+  try {
+    await migrar(dueno, (m) => log.log(m));
+    await prepararRolApi(dueno, config, (m) => log.warn(m));
+  } finally {
+    await dueno.end();
+  }
 
   /* La IP real llega en X-Forwarded-For, que escribe nginx. Solo se le cree a
      quien habla desde este servidor; en un contenedor, nginx aparece con la

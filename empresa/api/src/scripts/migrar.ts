@@ -3,8 +3,8 @@
  * Uso: npm run empresa:migrar   (desde la raíz)
  */
 import { Client } from 'pg';
-import { crearPool } from '../bd/bd.service';
-import { migrar } from '../bd/migraciones';
+import { crearPoolDueno } from '../bd/bd.service';
+import { migrar, prepararRolApi } from '../bd/migraciones';
 import { leerConfig } from '../config';
 
 async function main() {
@@ -12,8 +12,8 @@ async function main() {
   const admin = new Client({
     host: config.DB_HOST,
     port: config.DB_PORT,
-    user: config.DB_USER,
-    password: config.DB_PASSWORD,
+    user: config.DB_DUENO_USUARIO ?? config.DB_USER,
+    password: config.DB_DUENO_CONTRASENA ?? config.DB_PASSWORD,
     database: 'postgres',
     ssl: config.DB_SSL ? { rejectUnauthorized: true } : undefined,
   });
@@ -26,8 +26,9 @@ async function main() {
   }
   await admin.end();
 
-  const pool = crearPool(config);
+  const pool = crearPoolDueno(config);
   await migrar(pool);
+  await prepararRolApi(pool, config, console.warn);
   await pool.end();
   console.log('Migraciones al día.');
 }

@@ -17,6 +17,7 @@ import { IsIn, IsOptional } from 'class-validator';
 import { randomInt, randomUUID } from 'node:crypto';
 import { Roles, UsuarioActual, type Usuario } from '../auth/sesion';
 import { Bd, type Consultor } from '../bd/bd.service';
+import { cifrar, descifrar, huellaDe } from '../comun/cifrado';
 import { exigirUuid } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import {
@@ -75,22 +76,24 @@ export class MetodosPagoService {
       [id, clienteId],
     );
     if (!m) throw new NotFoundException('No encontramos esa tarjeta');
-    return m;
+    return { ...m, token: descifrar(m.token, this.config.claveCifrado) };
   }
 
   /** Guarda (o reconoce) una tarjeta. La primera del cliente queda como predeterminada. */
   async guardar(bd: Consultor, clienteId: string, proveedor: 'izipay' | 'simulado', t: TarjetaIzipay) {
+    const clave = this.config.claveCifrado;
+    const huella = huellaDe(t.token, clave);
     const existente = await bd.uno<{ id: string }>(
-      `SELECT id FROM metodos_pago WHERE proveedor = $1 AND token = $2 AND eliminado_en IS NULL`,
-      [proveedor, t.token],
+      `SELECT id FROM metodos_pago WHERE proveedor = $1 AND token_huella = $2 AND eliminado_en IS NULL`,
+      [proveedor, huella],
     );
     if (existente) return existente.id;
     const fila = await bd.uno<{ id: string }>(
-      `INSERT INTO metodos_pago (cliente_id, proveedor, token, marca, ultimos4, vence_mes, vence_anio, predeterminado)
-       VALUES ($1, $2, $3, $4, $5, $6, $7,
+      `INSERT INTO metodos_pago (cliente_id, proveedor, token, marca, ultimos4, vence_mes, vence_anio, token_huella, predeterminado)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
                NOT EXISTS (SELECT 1 FROM metodos_pago WHERE cliente_id = $1 AND eliminado_en IS NULL))
        RETURNING id`,
-      [clienteId, proveedor, t.token, t.marca, t.ultimos4, t.venceMes, t.venceAnio],
+      [clienteId, proveedor, cifrar(t.token, clave), t.marca, t.ultimos4, t.venceMes, t.venceAnio, huella],
     );
     return fila!.id;
   }

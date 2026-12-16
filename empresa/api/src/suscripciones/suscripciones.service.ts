@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { esEquipo, type Usuario } from '../auth/sesion';
 import { Bd, type Consultor } from '../bd/bd.service';
+import { comoSistema } from '../bd/contexto';
 import { exigirAcceso, exigirUuid, NOMBRE_PLAN, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
@@ -297,6 +298,11 @@ export class SuscripcionesService {
 
   // ── Cliente: facturación y cancelación ────────────────────────────────
 
+  /** Para lo que el cliente pide sobre su suscripción y ya se comprobó: en la base solo puede leerla. */
+  private comoServidor<T>(trabajo: (tx: Consultor) => Promise<T>): Promise<T> {
+    return comoSistema(() => this.bd.transaccion(trabajo));
+  }
+
   async actualizarFacturacion(id: string, usuario: Usuario, datos: Facturacion) {
     const s = await this.fila(id);
     exigirAcceso(s.cliente_id, usuario, 'la suscripción');
@@ -307,9 +313,12 @@ export class SuscripcionesService {
     }
     if (limpio.ruc && !rucValido(limpio.ruc))
       throw new BadRequestException('El RUC no es válido (11 dígitos)');
-    await this.bd.ejecutar(
-      `UPDATE suscripciones SET facturacion = $2, actualizado_en = now() WHERE id = $1`,
-      [s.id, limpio],
+    // El cliente solo lee su suscripción en la base; este dato, ya validado, lo guarda el servidor.
+    await this.bd.comoSistema((bd) =>
+      bd.ejecutar(`UPDATE suscripciones SET facturacion = $2, actualizado_en = now() WHERE id = $1`, [
+        s.id,
+        limpio,
+      ]),
     );
     return this.obtener(id, usuario);
   }
@@ -331,7 +340,7 @@ export class SuscripcionesService {
       );
     }
     const inmediata = s.estado !== 'activa';
-    await this.bd.transaccion(async (tx) => {
+    await this.comoServidor(async (tx) => {
       if (inmediata) {
         await tx.ejecutar(
           `UPDATE suscripciones SET estado = 'cancelada', motivo_cancelacion = $2, cancelacion_solicitada_en = now(),
@@ -389,7 +398,7 @@ export class SuscripcionesService {
     if (s.cliente_id !== usuario.id) throw new NotFoundException('No encontramos la suscripción');
     if (!s.cancelar_al_vencer || s.estado !== 'activa')
       throw new ConflictException('No hay una cancelación programada');
-    await this.bd.transaccion(async (tx) => {
+    await this.comoServidor(async (tx) => {
       await tx.ejecutar(
         `UPDATE suscripciones SET cancelar_al_vencer = false, motivo_cancelacion = NULL, cancelacion_solicitada_en = NULL,
                 actualizado_en = now() WHERE id = $1`,

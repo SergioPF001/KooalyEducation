@@ -142,10 +142,13 @@ export class FormasPagoService {
 
     const informado = { metodo: dto.metodo, operacion: dto.operacion, en: new Date().toISOString() };
     await this.bd.transaccion(async (tx) => {
-      const n = await tx.ejecutar(`UPDATE cobros SET informado = $2 WHERE id = $1 AND estado = 'pendiente'`, [
-        cobro.id,
-        JSON.stringify(informado),
-      ]);
+      // El cliente no puede escribir en los cobros: solo deja este aviso, que no cambia el estado.
+      const n = await tx.comoSistema((s) =>
+        s.ejecutar(`UPDATE cobros SET informado = $2 WHERE id = $1 AND estado = 'pendiente'`, [
+          cobro.id,
+          JSON.stringify(informado),
+        ]),
+      );
       if (!n) throw new ConflictException('Ese cobro ya no está pendiente');
       await registrarActividad(tx, {
         suscripcionId: cobro.suscripcion_id,

@@ -1,5 +1,5 @@
 import { Controller, Get, Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
@@ -7,6 +7,7 @@ import { BloqueoIngreso } from './auth/bloqueo';
 import { GuardiaSesion } from './auth/guardia';
 import { Publico } from './auth/sesion';
 import { Bd } from './bd/bd.service';
+import { InterceptorContexto } from './bd/contexto';
 import { CONFIG, leerConfig } from './config';
 import { CorreoService } from './correo/correo.service';
 import { EquipoController } from './equipo/equipo.controller';
@@ -69,6 +70,7 @@ class SaludController {
     RecordatoriosService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: GuardiaSesion },
+    { provide: APP_INTERCEPTOR, useClass: InterceptorContexto },
   ],
 })
 export class AppModule {}

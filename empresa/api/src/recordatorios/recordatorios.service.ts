@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { type Usuario } from '../auth/sesion';
 import { Bd, type Consultor } from '../bd/bd.service';
+import { comoSistema } from '../bd/contexto';
 import { NOMBRE_PLAN, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
@@ -121,8 +122,12 @@ export class RecordatoriosService implements OnApplicationBootstrap, OnApplicati
     );
   }
 
-  /** Una ronda completa. Devuelve qué hizo, para mostrarlo al equipo. */
-  async ejecutar(): Promise<{
+  /** Una ronda completa, a nombre del sistema. Devuelve qué hizo, para mostrarlo al equipo. */
+  ejecutar() {
+    return comoSistema(() => this.ronda());
+  }
+
+  private async ronda(): Promise<{
     renovaciones: number;
     vencidas: number;
     avisos: number;

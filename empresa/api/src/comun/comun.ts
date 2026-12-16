@@ -23,17 +23,20 @@ export async function registrarActividad(
     visibleCliente?: boolean;
   },
 ): Promise<void> {
-  await bd.ejecutar(
-    `INSERT INTO actividad (solicitud_id, suscripcion_id, autor_id, tipo, texto, visible_cliente)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [
-      datos.solicitudId ?? null,
-      datos.suscripcionId ?? null,
-      datos.autorId ?? null,
-      datos.tipo,
-      datos.texto,
-      datos.visibleCliente ?? false,
-    ],
+  // El historial lo escribe el servidor: nadie puede añadir ni cambiar entradas por su cuenta.
+  await bd.comoSistema((s) =>
+    s.ejecutar(
+      `INSERT INTO actividad (solicitud_id, suscripcion_id, autor_id, tipo, texto, visible_cliente)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        datos.solicitudId ?? null,
+        datos.suscripcionId ?? null,
+        datos.autorId ?? null,
+        datos.tipo,
+        datos.texto,
+        datos.visibleCliente ?? false,
+      ],
+    ),
   );
 }
 

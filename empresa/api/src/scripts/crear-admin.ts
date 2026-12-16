@@ -9,7 +9,8 @@
 import { hash } from '@node-rs/argon2';
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { crearPool } from '../bd/bd.service';
+import { exigirContrasenaFuerte } from '../auth/contrasena';
+import { crearPoolDueno } from '../bd/bd.service';
 import { migrar } from '../bd/migraciones';
 import { leerConfig } from '../config';
 
@@ -33,7 +34,9 @@ async function main() {
   const contrasena = process.env.ADMIN_CONTRASENA ?? `${randomBytes(9).toString('base64url')}7k`;
   if (contrasena.length < 10) throw new Error('ADMIN_CONTRASENA necesita al menos 10 caracteres');
 
-  const pool = crearPool(leerConfig());
+  exigirContrasenaFuerte(contrasena, email);
+
+  const pool = crearPoolDueno(leerConfig());
   await migrar(pool);
   const { rowCount } = await pool.query(`SELECT 1 FROM usuarios WHERE email = $1`, [email]);
   if (rowCount) throw new Error(`Ya existe un usuario con ${email}`);

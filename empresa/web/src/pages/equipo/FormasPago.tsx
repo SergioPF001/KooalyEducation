@@ -59,7 +59,7 @@ export default function FormasPago() {
       <form onSubmit={guardar} className="flex max-w-4xl flex-col gap-6">
         <Tarjeta titulo="Tarjeta" icono={<CreditCard size={18} strokeWidth={2} className="text-on-surface-variant" />}>
           <p className="text-sm text-text-secondary">
-            {enLinea ? 'Activa con Izipay. El pago se confirma solo. Si Izipay habilita Yape u otro medio en tu tienda, aparece en el mismo formulario sin cambiar nada aquí.' : 'El pago con tarjeta está apagado: faltan las claves de Izipay en el servidor.'}
+            {enLinea ? 'Activa con Izipay: Visa, Mastercard, American Express y Diners. El pago se confirma solo.' : 'El pago con tarjeta está apagado: faltan las claves de Izipay en el servidor.'}
           </p>
         </Tarjeta>
         <div className="grid gap-6 md:grid-cols-2">

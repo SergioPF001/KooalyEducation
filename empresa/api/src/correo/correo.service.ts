@@ -54,9 +54,11 @@ export class CorreoService {
     }
 
     await this.bd
-      .ejecutar(
-        `INSERT INTO correos (destinatario, asunto, tipo, estado, error) VALUES ($1, $2, $3, $4, $5)`,
-        [destinatario, correo.asunto, tipo, estado, error],
+      .comoSistema((s) =>
+        s.ejecutar(
+          `INSERT INTO correos (destinatario, asunto, tipo, estado, error) VALUES ($1, $2, $3, $4, $5)`,
+          [destinatario, correo.asunto, tipo, estado, error],
+        ),
       )
       .catch((e: unknown) => this.log.error(`No se pudo registrar el correo: ${String(e)}`));
     return estado !== 'fallido';

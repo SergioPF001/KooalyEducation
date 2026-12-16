@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
 import { Roles, UsuarioActual, type Usuario } from '../auth/sesion';
@@ -38,6 +39,8 @@ export class TicketsController {
     return this.tickets.listar(usuario, { estado: valido, abiertos: abiertos === '1' });
   }
 
+  // Cada ticket avisa por correo al equipo: sin tope, una cuenta podría inundarlo.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Roles('cliente')
   @Post()
   crear(@UsuarioActual() usuario: Usuario, @Body() dto: CrearTicketDto) {
@@ -49,6 +52,7 @@ export class TicketsController {
     return this.tickets.obtener(id, usuario);
   }
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @HttpCode(204)
   @Post(':id/mensajes')
   async responder(@Param('id') id: string, @UsuarioActual() usuario: Usuario, @Body() dto: MensajeTicketDto) {

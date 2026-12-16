@@ -7,7 +7,15 @@ const claves = (modo: 'test' | 'prod') => ({
   IZIPAY_CLAVE_PUBLICA: modo === 'test' ? '12345678:testpublickey_abc' : '12345678:publickey_abc',
   IZIPAY_CLAVE_HMAC: 'abc',
 });
-const base = { NODE_ENV: 'production', DB_USER: 'u', DB_PASSWORD: 'p', PAGOS_MODO: 'izipay' };
+const base = {
+  NODE_ENV: 'production',
+  DB_USER: 'u',
+  DB_PASSWORD: 'p',
+  DB_DUENO_USUARIO: 'dueno',
+  DB_DUENO_CONTRASENA: 'p',
+  CIFRADO_CLAVE: 'x'.repeat(32),
+  PAGOS_MODO: 'izipay',
+};
 const errores = (extra: Record<string, string>) =>
   esquema.safeParse({ ...base, ...extra }).error?.issues.map((i) => i.message) ?? [];
 
@@ -42,5 +50,13 @@ describe('modoDePago', () => {
   it('con claves de producción, o en desarrollo, no distingue cuentas', () => {
     expect(modoDePago({ ...config, izipayEnPrueba: false }, 'cliente@colegio.pe')).toBe('izipay');
     expect(modoDePago({ ...config, esProduccion: false }, 'cliente@colegio.pe')).toBe('izipay');
+  });
+});
+
+describe('base de datos en producción', () => {
+  it('exige un rol propio para la API, distinto del dueño, y la clave de cifrado', () => {
+    expect(errores({ ...claves('prod'), DB_USER: 'dueno' })[0]).toMatch(/dueña de las tablas/);
+    expect(errores({ ...claves('prod'), CIFRADO_CLAVE: '' }).length).toBeGreaterThan(0);
+    expect(errores({ ...claves('prod'), DB_DUENO_USUARIO: '' }).length).toBeGreaterThan(0);
   });
 });

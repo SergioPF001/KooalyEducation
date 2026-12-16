@@ -44,6 +44,15 @@ export const esquema = z
     DB_PASSWORD: z.string().min(1),
     DB_NAME: z.string().default('kooaly_empresa'),
     DB_SSL: booleano.default(false),
+    /**
+     * Dueño de las tablas, solo para migrar. `DB_USER` es otro rol, sin más
+     * permiso que leer y escribir filas, y con RLS. En desarrollo puede faltar.
+     */
+    DB_DUENO_USUARIO: z.string().min(1).optional(),
+    DB_DUENO_CONTRASENA: z.string().min(1).optional(),
+
+    /** Cifra los tokens de las tarjetas guardadas. Cambiarla los deja ilegibles. */
+    CIFRADO_CLAVE: z.string().min(32).optional(),
 
     SESION_DIAS: z.coerce.number().int().min(1).max(60).default(7),
 
@@ -91,6 +100,18 @@ export const esquema = z
         path: ['API_HOST'],
         message: 'En producción la API solo escucha en el propio servidor (127.0.0.1); publícala con nginx',
       });
+    }
+    if (c.NODE_ENV === 'production') {
+      for (const clave of ['DB_DUENO_USUARIO', 'DB_DUENO_CONTRASENA', 'CIFRADO_CLAVE'] as const) {
+        if (!c[clave]) ctx.addIssue({ code: 'custom', path: [clave], message: 'Obligatoria en producción' });
+      }
+      if (c.DB_DUENO_USUARIO === c.DB_USER) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DB_USER'],
+          message: 'La API no puede entrar a la base como dueña de las tablas',
+        });
+      }
     }
     if (c.NODE_ENV === 'production' && c.PAGOS_MODO === 'simulado') {
       ctx.addIssue({
@@ -140,6 +161,7 @@ export type Config = z.infer<typeof esquema> & {
   origenes: string[];
   /** Las claves cargadas son las de TEST: las tarjetas de prueba pagan y no se cobra nada. */
   izipayEnPrueba: boolean;
+  claveCifrado: string;
   cuentasPrueba: string[];
 };
 
@@ -160,6 +182,7 @@ export function leerConfig(): Config {
     ...c,
     esProduccion: c.NODE_ENV === 'production',
     origenes: lista(c.ORIGENES_PERMITIDOS ?? c.URL_WEB).map((o) => o.replace(/\/$/, '')),
+    claveCifrado: c.CIFRADO_CLAVE ?? 'solo-para-desarrollo-sin-datos-reales',
     izipayEnPrueba: c.PAGOS_MODO === 'izipay' && esDePrueba(c.IZIPAY_CONTRASENA ?? ''),
     cuentasPrueba: lista(c.IZIPAY_CUENTAS_PRUEBA).map((x) => x.toLowerCase()),
   };

@@ -75,7 +75,7 @@ Izipay (formulario inteligente de `micuentaweb.pe`, [guía oficial](https://secu
 
 ### Yape, Plin y otros medios
 
-- **Dentro de Izipay**, con confirmación automática: los activa Izipay en la tienda. El formulario muestra los que la tienda tenga, sin tocar código.
+- **Dentro de Izipay**, con confirmación automática: el formulario de `micuentaweb.pe` solo admite tarjetas. Yape, Plin Interbank y QR están en su otro producto, el [SDK Web Core](https://developers.izipay.pe/), con claves propias; todavía no está integrado.
 - **Fuera de Izipay**: un administrador carga el Yape, el Plin y las cuentas bancarias en *Formas de pago*. El cliente paga, informa su número de operación y el equipo lo confirma en la suscripción. Informar no da el cobro por pagado.
 
 ## Copia de seguridad
@@ -90,5 +90,7 @@ docker compose exec -T bd pg_dump -U postgres -Fc kooaly_empresa > kooaly-$(date
 - **API.** Todo exige sesión salvo el acceso, la IPN (autenticada por su firma) y la sonda de salud, que nginx oculta. Lo que cambia datos exige además venir de `https://kooalyedu.com`.
 - **Contraseñas.** Cinco fallos frenan 15 minutos esa cuenta **solo desde esa IP**: la misma cuenta desde otro lugar y las demás cuentas de la misma red siguen entrando. Una IP con 50 fallos contra cuentas distintas se frena entera.
 - **IP del cliente.** nginx reemplaza `X-Forwarded-For`, así que nadie elige con qué IP se le cuenta.
-- **Contenedores.** Sin root, sin privilegios, disco de solo lectura y memoria limitada. La API usa un rol de PostgreSQL que solo es dueño de su base.
+- **Base de datos.** Cada fila tiene dueño y PostgreSQL lo hace cumplir (RLS): un cliente solo tiene las suyas aunque una consulta olvide filtrar, y no puede escribir en sus cobros ni en su suscripción. La API entra con un rol que no es dueño de las tablas ni puede cambiar la estructura; no arranca si ese rol pudiera saltarse RLS.
+- **Datos sensibles.** Contraseñas con Argon2id; tokens de sesión y de restablecimiento, solo su huella; tokens de tarjeta cifrados con AES-256-GCM. El número de tarjeta nunca pasa por aquí.
+- **Contenedores.** Sin root, sin privilegios, disco de solo lectura y memoria limitada.
 - **Secretos.** Solo en `.env.api` y `.env.bd` del servidor (permiso 600). No entran en git ni en las imágenes.

@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { Config } from '../config';
 
 /**
  * Migraciones de la base de la empresa, en orden. Una migración aplicada no se
@@ -277,6 +278,104 @@ ALTER TABLE ordenes_pago ADD COLUMN metodo_pago_id uuid REFERENCES metodos_pago(
 ALTER TABLE cobros ADD COLUMN informado jsonb;
 `,
   },
+  {
+    id: '005_aislamiento_por_filas',
+    sql: `
+-- Quién pregunta: lo fija la API al tomar cada conexión (bd.service.ts). Sin fijarlo, no se ve nada.
+CREATE FUNCTION app_rol() RETURNS text LANGUAGE sql STABLE
+  AS $$ SELECT COALESCE(current_setting('app.rol', true), '') $$;
+CREATE FUNCTION app_usuario() RETURNS uuid LANGUAGE sql STABLE
+  AS $$ SELECT NULLIF(current_setting('app.usuario', true), '')::uuid $$;
+CREATE FUNCTION app_equipo() RETURNS boolean LANGUAGE sql STABLE
+  AS $$ SELECT app_rol() IN ('asesor', 'admin') $$;
+
+-- RLS en todas, también para el dueño (FORCE); lo del propio servidor pasa como «sistema».
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['usuarios', 'sesiones', 'restablecimientos', 'solicitudes', 'suscripciones', 'cobros',
+    'ordenes_pago', 'tickets', 'mensajes_ticket', 'actividad', 'ajustes', 'recordatorios_enviados', 'correos',
+    'notificaciones', 'metodos_pago', 'registros_tarjeta']
+  LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
+    EXECUTE format('CREATE POLICY sistema ON %I USING ((SELECT app_rol()) = ''sistema'')', t);
+  END LOOP;
+  -- El negocio es del equipo entero. Las tarjetas, las sesiones y los avisos de otros, no.
+  FOREACH t IN ARRAY ARRAY['solicitudes', 'suscripciones', 'cobros', 'ordenes_pago', 'tickets', 'mensajes_ticket',
+    'actividad', 'recordatorios_enviados']
+  LOOP
+    EXECUTE format('CREATE POLICY equipo ON %I USING ((SELECT app_equipo()))', t);
+  END LOOP;
+END $$;
+
+-- Usuarios: cada quien se ve a sí mismo y al equipo (que firma respuestas); solo el equipo ve a los clientes.
+CREATE POLICY ver ON usuarios FOR SELECT
+  USING (id = (SELECT app_usuario()) OR (SELECT app_equipo()) OR ((SELECT app_rol()) = 'cliente' AND rol <> 'cliente'));
+-- Nadie se cambia el rol: la fila propia tiene que seguir con el rol de la sesión.
+CREATE POLICY propio ON usuarios FOR UPDATE
+  USING (id = (SELECT app_usuario())) WITH CHECK (id = (SELECT app_usuario()) AND rol = (SELECT app_rol()));
+CREATE POLICY admin_cambia ON usuarios FOR UPDATE
+  USING ((SELECT app_rol()) = 'admin' AND rol <> 'cliente') WITH CHECK ((SELECT app_rol()) = 'admin' AND rol <> 'cliente');
+CREATE POLICY admin_crea ON usuarios FOR INSERT WITH CHECK ((SELECT app_rol()) = 'admin' AND rol <> 'cliente');
+
+CREATE POLICY propias ON sesiones USING (usuario_id = (SELECT app_usuario()));
+CREATE POLICY admin_cierra ON sesiones FOR DELETE USING ((SELECT app_rol()) = 'admin');
+CREATE POLICY admin_mira ON sesiones FOR SELECT USING ((SELECT app_rol()) = 'admin');
+CREATE POLICY propias ON notificaciones USING (usuario_id = (SELECT app_usuario()));
+
+-- Solicitudes: el cliente escribe solo mientras es editable, y no puede aprobarse la suya.
+CREATE POLICY cliente_ve ON solicitudes FOR SELECT USING (cliente_id = (SELECT app_usuario()));
+CREATE POLICY cliente_crea ON solicitudes FOR INSERT
+  WITH CHECK (cliente_id = (SELECT app_usuario()) AND estado = 'borrador');
+CREATE POLICY cliente_edita ON solicitudes FOR UPDATE
+  USING (cliente_id = (SELECT app_usuario()) AND estado IN ('borrador', 'observada'))
+  WITH CHECK (cliente_id = (SELECT app_usuario()) AND estado IN ('borrador', 'observada', 'en_revision'));
+CREATE POLICY cliente_borra ON solicitudes FOR DELETE
+  USING (cliente_id = (SELECT app_usuario()) AND estado = 'borrador');
+
+-- Dinero: el cliente mira. Pagar, anular o cancelar pasa siempre por el servidor.
+CREATE POLICY cliente_ve ON suscripciones FOR SELECT USING (cliente_id = (SELECT app_usuario()));
+CREATE POLICY cliente_ve ON cobros FOR SELECT
+  USING (EXISTS (SELECT 1 FROM suscripciones s WHERE s.id = suscripcion_id AND s.cliente_id = (SELECT app_usuario())));
+CREATE POLICY cliente_ve ON ordenes_pago FOR SELECT
+  USING (EXISTS (SELECT 1 FROM cobros c JOIN suscripciones s ON s.id = c.suscripcion_id
+                  WHERE c.id = cobro_id AND s.cliente_id = (SELECT app_usuario())));
+CREATE POLICY cliente_abre ON ordenes_pago FOR INSERT
+  WITH CHECK (estado = 'pendiente' AND solicitado_por = (SELECT app_usuario())
+              AND EXISTS (SELECT 1 FROM cobros c JOIN suscripciones s ON s.id = c.suscripcion_id
+                           WHERE c.id = cobro_id AND s.cliente_id = (SELECT app_usuario())));
+CREATE POLICY cliente ON metodos_pago USING (cliente_id = (SELECT app_usuario()));
+CREATE POLICY cliente ON registros_tarjeta USING (cliente_id = (SELECT app_usuario()));
+
+CREATE POLICY cliente ON tickets USING (cliente_id = (SELECT app_usuario()));
+CREATE POLICY cliente_ve ON mensajes_ticket FOR SELECT
+  USING (EXISTS (SELECT 1 FROM tickets t WHERE t.id = ticket_id AND t.cliente_id = (SELECT app_usuario())));
+CREATE POLICY cliente_escribe ON mensajes_ticket FOR INSERT
+  WITH CHECK (autor_id = (SELECT app_usuario())
+              AND EXISTS (SELECT 1 FROM tickets t WHERE t.id = ticket_id AND t.cliente_id = (SELECT app_usuario())));
+
+-- Historial: del suyo, solo lo marcado como visible (las notas internas no).
+CREATE POLICY cliente_ve ON actividad FOR SELECT
+  USING (visible_cliente AND (
+    EXISTS (SELECT 1 FROM solicitudes so WHERE so.id = solicitud_id AND so.cliente_id = (SELECT app_usuario()))
+    OR EXISTS (SELECT 1 FROM suscripciones s WHERE s.id = suscripcion_id AND s.cliente_id = (SELECT app_usuario()))));
+
+CREATE POLICY formas_de_pago ON ajustes FOR SELECT USING ((SELECT app_rol()) = 'cliente' AND clave = 'formas_pago');
+CREATE POLICY equipo_ve ON ajustes FOR SELECT USING ((SELECT app_equipo()));
+CREATE POLICY admin ON ajustes USING ((SELECT app_rol()) = 'admin');
+CREATE POLICY equipo_ve ON correos FOR SELECT USING ((SELECT app_equipo()));
+`,
+  },
+  {
+    id: '006_tokens_cifrados',
+    sql: `
+-- El token de la tarjeta se guarda cifrado; su huella permite reconocer una ya registrada.
+ALTER TABLE metodos_pago ADD COLUMN token_huella text;
+DROP INDEX metodos_pago_token;
+CREATE UNIQUE INDEX metodos_pago_token ON metodos_pago (proveedor, token_huella) WHERE eliminado_en IS NULL;
+`,
+  },
 ];
 
 /**
@@ -309,4 +408,36 @@ export async function migrar(pool: Pool, log: (m: string) => void = console.log)
     await cliente.query(`SELECT pg_advisory_unlock(hashtext('empresa:migraciones'))`).catch(() => undefined);
     cliente.release();
   }
+}
+
+/**
+ * Deja al rol de la API justo con lo que necesita —leer y escribir filas, sin
+ * tocar la estructura— y comprueba que el aislamiento por filas se le aplica.
+ * Con un superusuario (la base local) RLS no actúa: en producción no arranca.
+ */
+export async function prepararRolApi(dueno: Pool, config: Config, log: (m: string) => void): Promise<void> {
+  const rol = config.DB_USER;
+  if (config.DB_DUENO_USUARIO && config.DB_DUENO_USUARIO !== rol) {
+    if (!/^[a-z_][a-z0-9_]*$/.test(rol)) throw new Error('DB_USER inválido');
+    await dueno.query(`
+      GRANT USAGE ON SCHEMA public TO ${rol};
+      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${rol};
+      REVOKE ALL ON migraciones FROM ${rol};
+      GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${rol};`);
+  }
+  const { rows } = await dueno.query<{ libre: boolean; abiertas: string | null }>(
+    `SELECT (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = $1) AS libre,
+            (SELECT string_agg(relname, ', ') FROM pg_class
+              WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname <> 'migraciones'
+                AND NOT (relrowsecurity AND relforcerowsecurity)) AS abiertas`,
+    [rol],
+  );
+  const problema = rows[0].abiertas
+    ? `tablas sin aislamiento por filas: ${rows[0].abiertas}`
+    : rows[0].libre !== false
+      ? `el rol «${rol}» se salta el aislamiento por filas`
+      : null;
+  if (!problema) return;
+  if (config.esProduccion) throw new Error(`Base insegura: ${problema}`);
+  log(`Aviso: ${problema}`);
 }

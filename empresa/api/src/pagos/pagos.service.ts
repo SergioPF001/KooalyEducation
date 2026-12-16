@@ -9,6 +9,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { type Usuario } from '../auth/sesion';
 import { Bd } from '../bd/bd.service';
+import { comoSistema } from '../bd/contexto';
 import { exigirAcceso, registrarActividad } from '../comun/comun';
 import { CONFIG, type Config } from '../config';
 import { SuscripcionesService } from '../suscripciones/suscripciones.service';
@@ -139,12 +140,14 @@ export class PagosService {
     const tarjeta = await this.metodos.propia(metodoId, usuario.id);
     if (this.config.PAGOS_MODO === 'simulado') {
       if (this.config.esProduccion) throw new NotFoundException('No disponible');
-      const r = await this.bd.transaccion((tx) =>
-        this.suscripciones.registrarPago(tx, cobro.id, {
-          metodo: 'simulado',
-          referencia: `${tarjeta.marca} •••• ${tarjeta.ultimos4}`,
-          registradoPor: usuario.id,
-        }),
+      const r = await comoSistema(() =>
+        this.bd.transaccion((tx) =>
+          this.suscripciones.registrarPago(tx, cobro.id, {
+            metodo: 'simulado',
+            referencia: `${tarjeta.marca} •••• ${tarjeta.ultimos4}`,
+            registradoPor: usuario.id,
+          }),
+        ),
       );
       r.avisar();
       return { estado: 'pagado' };
@@ -183,12 +186,14 @@ export class PagosService {
     }
     const cobro = await this.suscripciones.cobro(cobroId);
     exigirAcceso(cobro.cliente_id, usuario, 'el cobro');
-    const r = await this.bd.transaccion((tx) =>
-      this.suscripciones.registrarPago(tx, cobro.id, {
-        metodo: 'simulado',
-        referencia: `prueba-${Date.now()}`,
-        registradoPor: usuario.id,
-      }),
+    const r = await comoSistema(() =>
+      this.bd.transaccion((tx) =>
+        this.suscripciones.registrarPago(tx, cobro.id, {
+          metodo: 'simulado',
+          referencia: `prueba-${Date.now()}`,
+          registradoPor: usuario.id,
+        }),
+      ),
     );
     r.avisar();
     return { estado: 'pagado' as const };
@@ -201,11 +206,16 @@ export class PagosService {
     if (!firmaValida(crudo, firma, this.config.IZIPAY_CLAVE_HMAC ?? '')) {
       throw new BadRequestException('Firma de Izipay inválida');
     }
-    return { estado: await this.aplicar(orden, respuesta) };
+    // Lo que autoriza a dar el cobro por pagado es la firma de Izipay, no la sesión del cliente.
+    return { estado: await comoSistema(() => this.aplicar(orden, respuesta)) };
   }
 
   /** La IPN llega sin sesión: la firma con la contraseña REST es lo único que la autentica. */
-  async ipn(cuerpo: Record<string, unknown>): Promise<void> {
+  ipn(cuerpo: Record<string, unknown>): Promise<void> {
+    return comoSistema(() => this.atenderIpn(cuerpo));
+  }
+
+  private async atenderIpn(cuerpo: Record<string, unknown>): Promise<void> {
     const { respuesta, crudo, firma } = leerRespuesta(cuerpo);
     // La misma URL recibe también los registros de tarjetas sin pago.
     if (await this.metodos.notificacionRegistro(respuesta, crudo, firma)) return;

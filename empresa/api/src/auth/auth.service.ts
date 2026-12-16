@@ -9,8 +9,10 @@ import { hash, verify } from '@node-rs/argon2';
 import { Bd } from '../bd/bd.service';
 import { CONFIG, type Config } from '../config';
 import { CorreoService } from '../correo/correo.service';
+import { comoSistema } from '../bd/contexto';
 import { BloqueoIngreso } from './bloqueo';
-import { verificarAccesoGoogle } from './google';
+import { exigirContrasenaFuerte } from './contrasena';
+import { verificarAccesoGoogle, type IdentidadGoogle } from './google';
 import { huella, nuevoToken, type Rol, type Usuario } from './sesion';
 
 interface FilaUsuario extends Usuario {
@@ -23,7 +25,16 @@ let huellaFicticia: Promise<string> | null = null;
 const ficticia = () => (huellaFicticia ??= hash('contrasena-que-nadie-usa-123'));
 
 const MINUTOS_RESTABLECER = 30;
+/** Aunque se use a diario, una sesión no dura más que esto: hay que volver a ingresar. */
+const DIAS_SESION_TOTAL = 30;
 
+/**
+ * Cuentas y sesiones.
+ *
+ * Lo que ocurre antes de saber quién es la persona —registrarse, ingresar,
+ * recuperar la contraseña, reconocer una sesión— corre como «sistema»: todavía
+ * no hay un usuario cuyas filas aislar. Todo lo demás va con su identidad.
+ */
 @Injectable()
 export class AuthService {
   constructor(
@@ -49,6 +60,7 @@ export class AuthService {
     contrasena: string;
     rol: Rol;
   }): Promise<Usuario> {
+    exigirContrasenaFuerte(datos.contrasena, datos.email);
     const existe = await this.bd.uno(`SELECT 1 FROM usuarios WHERE email = $1`, [datos.email]);
     if (existe) throw new ConflictException('Ya existe una cuenta con ese correo');
     const fila = await this.bd.uno<Usuario>(
@@ -61,7 +73,7 @@ export class AuthService {
   }
 
   async registrar(datos: { nombre: string; email: string; telefono?: string; contrasena: string }) {
-    const usuario = await this.crearUsuario({ ...datos, rol: 'cliente' });
+    const usuario = await comoSistema(() => this.crearUsuario({ ...datos, rol: 'cliente' }));
     this.bienvenida(usuario);
     return usuario;
   }
@@ -90,7 +102,10 @@ export class AuthService {
     const clienteId = this.googleClienteId;
     if (!clienteId) throw new BadRequestException('El ingreso con Google no está habilitado');
     const google = await verificarAccesoGoogle(token, clienteId);
+    return comoSistema(() => this.entrarConGoogle(google));
+  }
 
+  private async entrarConGoogle(google: IdentidadGoogle): Promise<{ usuario: Usuario; nuevo: boolean }> {
     const fila = await this.bd.uno<Usuario & { activo: boolean; google_sub: string | null }>(
       `SELECT id, email, nombre, telefono, rol, activo, google_sub FROM usuarios
         WHERE google_sub = $1 OR email = $2
@@ -101,6 +116,16 @@ export class AuthService {
       if (!fila.activo) throw new UnauthorizedException('Esta cuenta está desactivada');
       if (fila.google_sub && fila.google_sub !== google.sub) {
         throw new ConflictException('Ese correo ya está vinculado a otra cuenta de Google');
+      }
+      /* Al registrarse con contraseña el correo no se comprueba: alguien pudo
+         abrir esta cuenta con un correo ajeno y esperar. Google sí prueba de
+         quién es, así que la contraseña y las sesiones anteriores se anulan. */
+      if (!fila.google_sub) {
+        await this.bd.ejecutar(`UPDATE usuarios SET hash_contrasena = $2 WHERE id = $1`, [
+          fila.id,
+          await hash(nuevoToken()),
+        ]);
+        await this.bd.ejecutar(`DELETE FROM sesiones WHERE usuario_id = $1`, [fila.id]);
       }
       await this.bd.ejecutar(`UPDATE usuarios SET google_sub = $2, ultimo_acceso = now() WHERE id = $1`, [
         fila.id,
@@ -127,9 +152,11 @@ export class AuthService {
 
   async ingresar(email: string, contrasena: string, ip?: string): Promise<Usuario> {
     this.bloqueo.exigirLibre(ip, email);
-    const fila = await this.bd.uno<FilaUsuario>(
-      `SELECT id, email, nombre, telefono, rol, hash_contrasena, activo FROM usuarios WHERE email = $1`,
-      [email],
+    const fila = await this.bd.comoSistema((s) =>
+      s.uno<FilaUsuario>(
+        `SELECT id, email, nombre, telefono, rol, hash_contrasena, activo FROM usuarios WHERE email = $1`,
+        [email],
+      ),
     );
     const valida = await verify(fila?.hash_contrasena ?? (await ficticia()), contrasena).catch(() => false);
     if (!fila || !valida) {
@@ -138,16 +165,20 @@ export class AuthService {
     }
     this.bloqueo.limpiar(ip, email);
     if (!fila.activo) throw new UnauthorizedException('Esta cuenta está desactivada');
-    await this.bd.ejecutar(`UPDATE usuarios SET ultimo_acceso = now() WHERE id = $1`, [fila.id]);
+    await this.bd.comoSistema((s) =>
+      s.ejecutar(`UPDATE usuarios SET ultimo_acceso = now() WHERE id = $1`, [fila.id]),
+    );
     return { id: fila.id, email: fila.email, nombre: fila.nombre, telefono: fila.telefono, rol: fila.rol };
   }
 
   async abrirSesion(usuarioId: string, ip?: string, agente?: string): Promise<string> {
     const token = nuevoToken();
-    await this.bd.ejecutar(
-      `INSERT INTO sesiones (usuario_id, token_hash, expira_en, ip, agente)
-       VALUES ($1, $2, now() + make_interval(days => $3), $4, $5)`,
-      [usuarioId, huella(token), this.config.SESION_DIAS, ip ?? null, agente?.slice(0, 300) ?? null],
+    await this.bd.comoSistema((s) =>
+      s.ejecutar(
+        `INSERT INTO sesiones (usuario_id, token_hash, expira_en, ip, agente)
+         VALUES ($1, $2, now() + make_interval(days => $3), $4, $5)`,
+        [usuarioId, huella(token), this.config.SESION_DIAS, ip ?? null, agente?.slice(0, 300) ?? null],
+      ),
     );
     return token;
   }
@@ -158,22 +189,25 @@ export class AuthService {
    */
   async sesionDe(token: string): Promise<{ usuario: Usuario; sesionId: string } | null> {
     if (token.length > 100) return null;
-    const fila = await this.bd.uno<Usuario & { sesion_id: string; refrescar: boolean }>(
-      `SELECT u.id, u.email, u.nombre, u.telefono, u.rol, s.id AS sesion_id,
-              s.ultimo_uso < now() - interval '5 minutes' AS refrescar
-         FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
-        WHERE s.token_hash = $1 AND s.expira_en > now() AND u.activo`,
-      [huella(token)],
-    );
-    if (!fila) return null;
-    if (fila.refrescar) {
-      await this.bd.ejecutar(
-        `UPDATE sesiones SET ultimo_uso = now(), expira_en = now() + make_interval(days => $2) WHERE id = $1`,
-        [fila.sesion_id, this.config.SESION_DIAS],
+    return this.bd.comoSistema(async (bd) => {
+      const fila = await bd.uno<Usuario & { sesion_id: string; refrescar: boolean }>(
+        `SELECT u.id, u.email, u.nombre, u.telefono, u.rol, s.id AS sesion_id,
+                s.ultimo_uso < now() - interval '5 minutes' AS refrescar
+           FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+          WHERE s.token_hash = $1 AND s.expira_en > now() AND u.activo
+            AND s.creado_en > now() - make_interval(days => $2)`,
+        [huella(token), DIAS_SESION_TOTAL],
       );
-    }
-    const { sesion_id, refrescar: _r, ...usuario } = fila;
-    return { usuario, sesionId: sesion_id };
+      if (!fila) return null;
+      if (fila.refrescar) {
+        await bd.ejecutar(
+          `UPDATE sesiones SET ultimo_uso = now(), expira_en = now() + make_interval(days => $2) WHERE id = $1`,
+          [fila.sesion_id, this.config.SESION_DIAS],
+        );
+      }
+      const { sesion_id, refrescar: _r, ...usuario } = fila;
+      return { usuario, sesionId: sesion_id };
+    });
   }
 
   /** Los datos de la cuenta para «Mi cuenta». */
@@ -208,11 +242,15 @@ export class AuthService {
   }
 
   async cerrarSesion(sesionId: string) {
-    await this.bd.ejecutar(`DELETE FROM sesiones WHERE id = $1`, [sesionId]);
+    await this.bd.comoSistema((s) => s.ejecutar(`DELETE FROM sesiones WHERE id = $1`, [sesionId]));
   }
 
   /** Siempre responde igual, exista o no la cuenta: no revela quién está registrado. */
-  async olvide(email: string): Promise<void> {
+  olvide(email: string): Promise<void> {
+    return comoSistema(() => this.mandarEnlace(email));
+  }
+
+  private async mandarEnlace(email: string): Promise<void> {
     const usuario = await this.bd.uno<{ id: string; nombre: string }>(
       `SELECT id, nombre FROM usuarios WHERE email = $1 AND activo`,
       [email],
@@ -229,7 +267,8 @@ export class AuthService {
        VALUES ($1, $2, now() + make_interval(mins => $3))`,
       [usuario.id, huella(token), MINUTOS_RESTABLECER],
     );
-    await this.correo.enviar('restablecer', email, {
+    // Sin esperar al envío: lo que tarda delataría que la cuenta existe.
+    void this.correo.enviar('restablecer', email, {
       asunto: 'Restablece tu contraseña de Kooaly',
       titulo: 'Restablece tu contraseña',
       parrafos: [
@@ -243,14 +282,19 @@ export class AuthService {
     });
   }
 
-  async restablecer(token: string, contrasena: string): Promise<void> {
+  restablecer(token: string, contrasena: string): Promise<void> {
+    return comoSistema(() => this.aplicarRestablecimiento(token, contrasena));
+  }
+
+  private async aplicarRestablecimiento(token: string, contrasena: string): Promise<void> {
     await this.bd.transaccion(async (tx) => {
-      const pedido = await tx.uno<{ id: string; usuario_id: string }>(
-        `SELECT id, usuario_id FROM restablecimientos
-          WHERE token_hash = $1 AND usado_en IS NULL AND expira_en > now() FOR UPDATE`,
+      const pedido = await tx.uno<{ id: string; usuario_id: string; email: string }>(
+        `SELECT r.id, r.usuario_id, u.email FROM restablecimientos r JOIN usuarios u ON u.id = r.usuario_id
+          WHERE r.token_hash = $1 AND r.usado_en IS NULL AND r.expira_en > now() AND u.activo FOR UPDATE OF r`,
         [huella(token)],
       );
       if (!pedido) throw new BadRequestException('El enlace venció o ya se usó. Pide uno nuevo.');
+      exigirContrasenaFuerte(contrasena, pedido.email);
       await tx.ejecutar(`UPDATE restablecimientos SET usado_en = now() WHERE id = $1`, [pedido.id]);
       await tx.ejecutar(`UPDATE usuarios SET hash_contrasena = $2 WHERE id = $1`, [
         pedido.usuario_id,
@@ -271,13 +315,14 @@ export class AuthService {
   }
 
   async cambiarContrasena(id: string, sesionId: string, actual: string, nueva: string) {
-    const fila = await this.bd.uno<{ hash_contrasena: string }>(
-      `SELECT hash_contrasena FROM usuarios WHERE id = $1`,
+    const fila = await this.bd.uno<{ hash_contrasena: string; email: string }>(
+      `SELECT hash_contrasena, email FROM usuarios WHERE id = $1`,
       [id],
     );
     if (!fila || !(await verify(fila.hash_contrasena, actual).catch(() => false))) {
       throw new BadRequestException('La contraseña actual no es correcta');
     }
+    exigirContrasenaFuerte(nueva, fila.email);
     await this.bd.ejecutar(`UPDATE usuarios SET hash_contrasena = $2 WHERE id = $1`, [id, await hash(nueva)]);
     // Las demás sesiones se cierran; la de este navegador sigue.
     await this.bd.ejecutar(`DELETE FROM sesiones WHERE usuario_id = $1 AND id <> $2`, [id, sesionId]);

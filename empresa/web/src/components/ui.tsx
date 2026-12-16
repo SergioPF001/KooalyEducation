@@ -95,7 +95,7 @@ export function Tarjeta({ className, children, titulo, accion, icono }: { classN
   return (
     <section className={unir('panel-card rounded-[11px] border border-outline-variant bg-surface p-5 sm:p-6', className)}>
       {(titulo || accion) && (
-        <header className="mb-4 flex items-center justify-between gap-3">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-on-surface">
             {icono && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border border-outline-variant bg-surface-container-low">{icono}</span>}
             {titulo}

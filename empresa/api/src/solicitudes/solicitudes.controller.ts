@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Roles, SoloEquipo, UsuarioActual, esEquipo, type Usuario } from '../auth/sesion';
 import { AprobarDto, AsignarDto, BorradorDto, EnviarDto, MensajeDto, NotaDto } from './solicitud.dto';
 import { SolicitudesService } from './solicitudes.service';
@@ -16,6 +17,7 @@ export class SolicitudesController {
     return this.solicitudes.listar(estado && ESTADOS.has(estado) ? estado : undefined);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('cliente')
   @Post()
   crear(@UsuarioActual() usuario: Usuario) {
@@ -33,6 +35,8 @@ export class SolicitudesController {
     return this.solicitudes.guardarBorrador(id, usuario, dto.datos);
   }
 
+  // Cada envío avisa por correo al equipo.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('cliente')
   @HttpCode(200)
   @Post(':id/enviar')

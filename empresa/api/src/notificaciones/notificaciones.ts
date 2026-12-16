@@ -29,16 +29,21 @@ export async function notificar(
     aviso.enlace ?? null,
   ];
   if (destino === 'equipo') {
-    await bd.ejecutar(
-      `INSERT INTO notificaciones (usuario_id, tipo, titulo, texto, enlace)
-       SELECT id, $1, $2, $3, $4 FROM usuarios WHERE rol IN ('asesor', 'admin') AND activo`,
-      valores,
+    await bd.comoSistema((s) =>
+      s.ejecutar(
+        `INSERT INTO notificaciones (usuario_id, tipo, titulo, texto, enlace)
+         SELECT id, $1, $2, $3, $4 FROM usuarios WHERE rol IN ('asesor', 'admin') AND activo`,
+        valores,
+      ),
     );
     return;
   }
-  await bd.ejecutar(
-    `INSERT INTO notificaciones (usuario_id, tipo, titulo, texto, enlace) VALUES ($5, $1, $2, $3, $4)`,
-    [...valores, destino],
+  // El aviso es para otra persona: la sesión en curso no puede escribir en su campana.
+  await bd.comoSistema((s) =>
+    s.ejecutar(
+      `INSERT INTO notificaciones (usuario_id, tipo, titulo, texto, enlace) VALUES ($5, $1, $2, $3, $4)`,
+      [...valores, destino],
+    ),
   );
 }
 
