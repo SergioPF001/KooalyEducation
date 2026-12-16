@@ -41,7 +41,7 @@ export function rucValido(ruc: string): boolean {
   return digito === Number(ruc[10]);
 }
 
-function EsRuc() {
+export function EsRuc() {
   return (objeto: object, propiedad: string) =>
     registerDecorator({
       name: 'esRuc',

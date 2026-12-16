@@ -11,6 +11,7 @@ import { type Usuario } from '../auth/sesion';
 import { Bd } from '../bd/bd.service';
 import { comoSistema } from '../bd/contexto';
 import { exigirAcceso, registrarActividad } from '../comun/comun';
+import { notificar } from '../notificaciones/notificaciones';
 import { CONFIG, type Config } from '../config';
 import { SuscripcionesService } from '../suscripciones/suscripciones.service';
 import {
@@ -295,6 +296,29 @@ export class PagosService {
                 actualizado_en = now() WHERE id = $1`,
         [orden.id, transaccion, resumen],
       );
+      /* Cambió de plan y pagó en una pestaña vieja: el dinero entró, pero ese
+         cobro ya no existe. No se da nada por pagado; el equipo lo resuelve. */
+      const cobrado = await tx.uno<{ estado: string; suscripcion_id: string; nombre_institucion: string }>(
+        `SELECT c.estado, c.suscripcion_id, s.nombre_institucion
+           FROM cobros c JOIN suscripciones s ON s.id = c.suscripcion_id WHERE c.id = $1`,
+        [orden.cobro_id],
+      );
+      if (cobrado?.estado === 'anulado') {
+        this.log.error(`Orden ${orden.orden_id} pagada sobre un cobro anulado (${orden.cobro_id})`);
+        const texto = `Izipay cobró S/ ${orden.monto.toFixed(2)} de un cobro anulado (transacción ${transaccion}): aplicarlo al plan vigente o devolverlo`;
+        await registrarActividad(tx, {
+          suscripcionId: cobrado.suscripcion_id,
+          tipo: 'pago_sin_cobro',
+          texto,
+        });
+        await notificar(tx, 'equipo', {
+          tipo: 'pago',
+          titulo: `Pago por revisar: ${cobrado.nombre_institucion}`,
+          texto,
+          enlace: `/equipo/suscripciones/${cobrado.suscripcion_id}`,
+        });
+        return { estado: 'pagado' as const, avisar: () => undefined };
+      }
       const pago = await this.suscripciones.registrarPago(tx, orden.cobro_id, {
         metodo: 'izipay',
         referencia: transaccion,

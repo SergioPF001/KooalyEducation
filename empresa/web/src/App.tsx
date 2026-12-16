@@ -15,6 +15,7 @@ import { SolicitudEquipo, Solicitudes } from './pages/equipo/Solicitudes'
 import { SuscripcionEquipo, Suscripciones } from './pages/equipo/Suscripciones'
 import { Clientes, Miembros, Recordatorios } from './pages/equipo/Ajustes'
 import FormasPago from './pages/equipo/FormasPago'
+import Checkout from './pages/Checkout'
 import { Facturacion, FacturasEquipo } from './pages/Facturacion'
 
 /** Sin sesión, al ingreso (y de vuelta a donde iba); con otro rol, a su inicio. */
@@ -37,6 +38,8 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/olvide" element={<Olvide />} />
         <Route path="/restablecer" element={<Restablecer />} />
+        {/* Sin sesión a propósito: la cuenta se crea aquí mismo, con los datos de la compra. */}
+        <Route path="/checkout" element={<Checkout />} />
 
         <Route element={<Exige><Shell /></Exige>}>
           <Route index element={<Exige roles={['cliente']}><Inicio /></Exige>} />

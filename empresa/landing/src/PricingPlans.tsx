@@ -1,70 +1,5 @@
 import { Check } from 'lucide-react'
-
-type Plan = {
-  name: string
-  description: string
-  price?: string
-  period?: string
-  note?: string
-  intro?: string
-  features: string[]
-  action: string
-  inquiry: string
-  featured?: boolean
-}
-
-// El panel del colegio muestra estos mismos planes en /plan: si cambias un
-// precio o una función, cámbialo también en colegios/apps/portal-admin/src/pages/plan/planes.ts.
-const plans: Plan[] = [
-  {
-    name: 'Mensual',
-    description: 'Todo Kooaly, pagando mes a mes',
-    price: 'S/ 400',
-    period: '/ mes',
-    note: 'Pago mes a mes',
-    features: [
-      'Cuentas, cursos y aulas ilimitadas',
-      'Portal web y app (Android e iOS)',
-      'Nexa AI Support',
-      '2 TB de almacenamiento para subida de archivos',
-      'Capacitación para el equipo docente y administrativo',
-      'Soporte 24/7',
-    ],
-    action: 'Empezar',
-    inquiry: 'Hola, estoy interesad@ en el plan Mensual ¿Puedes contarme más sobre ello?',
-  },
-  {
-    name: 'Anual',
-    description: 'Un año completo al mejor precio',
-    price: 'S/ 4,000',
-    period: '/ año',
-    note: 'Equivale a S/ 333.33 al mes',
-    intro: 'Todo el plan Mensual, más:',
-    features: [
-      'Ahorro de S/ 800 frente al pago mensual',
-      'Precio fijo durante 12 meses',
-      'Almacenamiento ilimitado para subida de archivos',
-      'Soporte prioritario',
-    ],
-    action: 'Empezar',
-    inquiry: 'Hola, estoy interesad@ en el plan Anual ¿Puedes contarme más sobre ello?',
-    featured: true,
-  },
-  {
-    name: 'Personalizado',
-    description: 'Una propuesta pensada para las necesidades de tu colegio',
-    intro: 'Todo lo del plan Anual, más:',
-    features: [
-      'Condiciones según el tamaño de tu colegio',
-      'Implementación acompañada por un asesor',
-      'Migración de tus datos actuales',
-      'Funciones adicionales a medida',
-      'Diseño de portales personalizable',
-    ],
-    action: 'Contactar a un asesor',
-    inquiry: 'Hola, estoy interesad@ en el plan Personalizado ¿Puedes contarme más sobre ello?',
-  },
-]
+import { planHref, plans, type Plan } from './planes'
 
 type Comparison = {
   group?: string
@@ -116,7 +51,8 @@ function CompareValue({ value }: { value: string | boolean }) {
   return value
 }
 
-const planHref = (plan: Plan) => `https://wa.me/51955248473?text=${encodeURIComponent(plan.inquiry)}`
+/** Los planes con precio van al carrito, en la misma pestaña; el Personalizado, a WhatsApp. */
+const enlace = (plan: Plan) => plan.compra ? { href: planHref(plan) } : { href: planHref(plan), target: '_blank', rel: 'noopener noreferrer' }
 
 export default function PricingPlans() {
   return (
@@ -138,7 +74,7 @@ export default function PricingPlans() {
                 ? <p className="pricing-price"><strong>{plan.price}</strong><span>{plan.period}</span></p>
                 : <p className="pricing-price is-custom"><strong>A medida</strong></p>}
               {plan.note && <span className="pricing-note">{plan.note}</span>}
-              <a className="pricing-action" href={planHref(plan)} target="_blank" rel="noopener noreferrer">{plan.action}</a>
+              <a className="pricing-action" {...enlace(plan)}>{plan.action}</a>
             </div>
             <div className="pricing-features">
               {plan.intro && <p>{plan.intro}</p>}
@@ -161,7 +97,7 @@ export default function PricingPlans() {
               {plans.map(plan => (
                 <th scope="col" className={plan.featured ? 'is-featured' : undefined} key={plan.name}>
                   <span className="pricing-compare-name">{plan.name}</span>
-                  <a className="pricing-compare-action" href={planHref(plan)} target="_blank" rel="noopener noreferrer">{plan.price ? 'Elegir' : 'Contactar'}</a>
+                  <a className="pricing-compare-action" {...enlace(plan)}>{plan.price ? 'Elegir' : 'Contactar'}</a>
                 </th>
               ))}
             </tr>

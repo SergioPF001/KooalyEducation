@@ -8,6 +8,7 @@ import { GuardiaSesion } from './auth/guardia';
 import { Publico } from './auth/sesion';
 import { Bd } from './bd/bd.service';
 import { InterceptorContexto } from './bd/contexto';
+import { ComprasController, ComprasService } from './compras/compras';
 import { CONFIG, leerConfig } from './config';
 import { CorreoService } from './correo/correo.service';
 import { EquipoController } from './equipo/equipo.controller';
@@ -54,6 +55,7 @@ class SaludController {
     FacturasController,
     MetodosPagoController,
     FormasPagoController,
+    ComprasController,
   ],
   providers: [
     { provide: CONFIG, useFactory: leerConfig },
@@ -66,6 +68,7 @@ class SaludController {
     PagosService,
     MetodosPagoService,
     FormasPagoService,
+    ComprasService,
     TicketsService,
     RecordatoriosService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
