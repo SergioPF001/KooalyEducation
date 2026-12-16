@@ -3,7 +3,7 @@ const schoolLogos = Array.from({ length: 10 }, (_, index) =>
 )
 
 export default function SchoolLogoMarquee() {
-  return <div className="school-logo-marquee" aria-label="Más de 100 colegios confían en nosotros">
+  return <div className="school-logo-marquee" aria-label="Varios ya confían en nosotros">
     <div className="school-logo-marquee-viewport" aria-hidden="true">
       <div className="school-logo-marquee-track">
         {[0, 1].map(copy => <div className="school-logo-marquee-group" key={copy}>
@@ -13,6 +13,6 @@ export default function SchoolLogoMarquee() {
         </div>)}
       </div>
     </div>
-    <p className="school-logo-marquee-caption">Más de 100 colegios confían en nosotros</p>
+    <p className="school-logo-marquee-caption">Varios ya confían en nosotros</p>
   </div>
 }
