@@ -376,6 +376,28 @@ DROP INDEX metodos_pago_token;
 CREATE UNIQUE INDEX metodos_pago_token ON metodos_pago (proveedor, token_huella) WHERE eliminado_en IS NULL;
 `,
   },
+  {
+    id: '007_indices_de_listados',
+    sql: `
+-- Medidos con dos millones de filas: sin ellos, estas pantallas recorrían la tabla entera.
+-- Resumen del equipo: cobrado en el mes, cobros por vencer y última actividad.
+CREATE INDEX cobros_pagados ON cobros (pagado_en) WHERE estado = 'pagado';
+CREATE INDEX cobros_pendientes ON cobros (vence_en) WHERE estado = 'pendiente';
+-- El próximo pago de cada suscripción, en las listas.
+CREATE INDEX cobros_proximo ON cobros (suscripcion_id, vence_en) WHERE estado = 'pendiente';
+CREATE INDEX actividad_reciente ON actividad (creado_en DESC);
+-- Historial de recordatorios y de correos, y los de una suscripción.
+CREATE INDEX recordatorios_recientes ON recordatorios_enviados (enviado_en DESC);
+CREATE INDEX recordatorios_cobro ON recordatorios_enviados (cobro_id);
+CREATE INDEX correos_recientes ON correos (creado_en DESC);
+-- Bandeja de soporte y campana.
+CREATE INDEX tickets_recientes ON tickets (actualizado_en DESC);
+CREATE INDEX notificaciones_sin_leer ON notificaciones (usuario_id) WHERE leida_en IS NULL;
+-- Abrir un pago busca la orden anterior; «olvidé mi contraseña», el último enlace pedido.
+CREATE INDEX ordenes_cobro ON ordenes_pago (cobro_id, creado_en DESC);
+CREATE INDEX restablecimientos_usuario ON restablecimientos (usuario_id, creado_en DESC);
+`,
+  },
 ];
 
 /**
