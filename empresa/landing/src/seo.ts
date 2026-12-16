@@ -22,10 +22,6 @@ const PAGINAS: Record<string, Pagina> = {
     titulo: 'Portales para alumnos, docentes y familias | Kooaly',
     descripcion: 'Conoce los portales de Kooaly: administración, docentes, alumnos y familias tienen su propio espacio para aprender, organizarse y estar conectados.',
   },
-  '/carrito': {
-    titulo: 'Carrito de compras | Kooaly',
-    descripcion: 'Revisa tu plan de Kooaly y continúa con el pago seguro en línea.',
-  },
   /* Mismos títulos que pone LegalPage; esas dos van con noindex mientras estén en revisión. */
   '/terminos-y-condiciones': {
     titulo: 'Términos y condiciones | KooalyEdu',

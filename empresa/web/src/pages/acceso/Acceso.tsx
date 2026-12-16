@@ -5,8 +5,8 @@ import { api, ErrorApi, mensajeAmable } from '../../lib/api'
 import { useSesion } from '../../lib/sesion'
 import BotonGoogle from '../../components/BotonGoogle'
 import { unir } from '../../components/ui'
-import { LANDING } from '../../lib/landing'
 
+const LANDING = import.meta.env.VITE_LANDING_URL || `${window.location.protocol}//${window.location.hostname}:5177`
 
 /* Esquinas del sistema de panel, también en las pantallas de acceso. */
 const ESQUINA = 'rounded-[8px]'

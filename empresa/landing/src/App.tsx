@@ -1,6 +1,6 @@
 import LegalPage from './LegalPage'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Equal, Minus, ShoppingCart } from 'lucide-react'
+import { ChevronDown, ChevronRight, Equal, Minus } from 'lucide-react'
 import { FaFacebookF, FaInstagram, FaLinkedin, FaTiktok, FaXTwitter, FaYoutube } from 'react-icons/fa6'
 import HeroShowcase from './HeroShowcase'
 import SchoolLogoMarquee from './SchoolLogoMarquee'
@@ -13,8 +13,6 @@ import HeroChatPrompt from './HeroChatPrompt'
 import { DiaTextReveal } from './DiaTextReveal'
 import ContactShowcase from './ContactShowcase'
 import PortalesPage from './PortalesPage'
-import CarritoPage from './CarritoPage'
-import { useCarrito } from './carrito'
 import WhatsappButton from './WhatsappButton'
 import { contactEmail, whatsappHref } from './contact'
 import { aplicarSeo } from './seo'
@@ -25,7 +23,6 @@ const MARCA_KOOALY_BLANCA = new URL('../../../colegios/packages/api/assets/kooal
 const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
 aplicarSeo(currentPath)
 const isPortalesPage = currentPath === '/portales'
-const isCarritoPage = currentPath === '/carrito'
 const legalKind = currentPath === '/terminos-y-condiciones' ? 'terms' : currentPath === '/politica-de-privacidad' ? 'privacy' : null
 const pageHref = (href: string) => currentPath !== '/' && href.startsWith('#') ? `/${href}` : href
 const hostname = window.location.hostname || 'localhost'
@@ -74,7 +71,6 @@ const footerColumns: { title: string; links: FooterLink[] }[] = [
       { label: 'Beneficios', href: '#beneficios' },
       { label: 'Planes y precios', href: '#planes' },
       { label: 'Preguntas frecuentes', href: '#preguntas' },
-      { label: 'Carrito de compras', href: '/carrito' },
     ],
   },
   {
@@ -154,7 +150,6 @@ function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
   const pointer = useRef('')
-  const enCarrito = useCarrito() ? 1 : 0
 
   useEffect(() => {
     const updateScroll = () => setIsScrolled(window.scrollY > 36)
@@ -224,10 +219,6 @@ function SiteHeader() {
         <a className="nav-link nav-login" href={ingreso} onClick={closeAll}>Ingresar</a>
         <a className="nav-contact rainbow-button rainbow-button-outline" href={contactLink} target="_blank" rel="noopener noreferrer" onClick={closeAll}>Contáctanos</a>
         <a className="nav-cta" href="/portales" onClick={closeAll}>Conoce Kooaly</a>
-        <a className="nav-cart" href="/carrito" aria-current={isCarritoPage ? 'page' : undefined} aria-label={enCarrito ? 'Carrito de compras: 1 plan' : 'Carrito de compras, vacío'} onClick={closeAll}>
-          <ShoppingCart size={21} strokeWidth={2} aria-hidden="true" />
-          {enCarrito > 0 && <span aria-hidden="true">{enCarrito}</span>}
-        </a>
         <button
           className="nav-burger"
           type="button"
@@ -257,7 +248,7 @@ function App() {
   return <>
     <SiteHeader />
 
-    {legalKind ? <LegalPage kind={legalKind} /> : isCarritoPage ? <CarritoPage /> : isPortalesPage ? <PortalesPage /> : <main>
+    {legalKind ? <LegalPage kind={legalKind} /> : isPortalesPage ? <PortalesPage /> : <main>
       <section className="sky-hero" id="inicio">
         <div className="container sky-hero-content">
           <div className="sky-hero-intro">

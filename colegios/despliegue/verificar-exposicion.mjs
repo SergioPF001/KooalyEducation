@@ -130,7 +130,7 @@ console.log('\nOtros sitios y cabeceras')
 
 if (empresa) {
   console.log('\nPáginas')
-  for (const ruta of ['/', '/portales', '/terminos-y-condiciones', '/panel/', '/panel/ingresar', '/panel/registro', '/carrito', '/panel/checkout']) {
+  for (const ruta of ['/', '/portales', '/terminos-y-condiciones', '/panel/', '/panel/ingresar', '/panel/registro']) {
     const r = await pedir(ruta)
     anotar(r?.estado === 200 && Boolean(r.cabeceras['content-security-policy']), ruta, `HTTP ${r?.estado}`)
   }

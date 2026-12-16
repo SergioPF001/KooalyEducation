@@ -52,31 +52,13 @@ export function TextoTarjeta({ m }: { m: MetodoPago }) {
   )
 }
 
-interface DatosPago {
-  cobroId: string
-  monto: number
-  concepto: string
-  onCerrar: () => void
-  /** El cobro quedó pagado, o el cliente informó un pago por fuera. */
-  onPagado: () => void
-}
-
-/** El pago en una ventana, desde la suscripción. El checkout lo usa sin ella. */
-export default function PagoDialogo({ abierto, ...pago }: DatosPago & { abierto: boolean }) {
-  return (
-    <Dialogo abierto={abierto} titulo="Pagar suscripción" onCerrar={pago.onCerrar} ancho="max-w-md">
-      {abierto && <PagoPanel key={pago.cobroId} {...pago} />}
-    </Dialogo>
-  )
-}
-
 /**
  * Pago de un cobro de la suscripción: con una tarjeta guardada (un toque), con
  * una nueva en el formulario de Izipay, que ofrece guardarla, o por Yape, Plin
  * o transferencia a las cuentas que el equipo haya configurado. En
  * desarrollo (`PAGOS_MODO=simulado`) un botón confirma sin cobrar.
  */
-export function PagoPanel({ cobroId, monto, concepto, resumen = true, onCerrar, onPagado }: DatosPago & { resumen?: boolean }) {
+export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerrar, onPagado }: { cobroId: string; monto: number; concepto: string; abierto: boolean; onCerrar: () => void; onPagado: () => void }) {
   const [tarjetas, setTarjetas] = useState<MetodoPago[]>([])
   const [formas, setFormas] = useState<FormasPago | null>(null)
   /** El id de una tarjeta guardada, `nueva` o un medio fuera de la pasarela. */
@@ -98,6 +80,10 @@ export function PagoPanel({ cobroId, monto, concepto, resumen = true, onCerrar, 
   }
 
   useEffect(() => {
+    if (!abierto) return
+    avisado.current = false
+    setFallo(null)
+    setEtapa('preparando')
     void Promise.all([
       api<MetodoPago[]>('/metodos-pago').catch(() => [] as MetodoPago[]),
       api<FormasPago>('/formas-pago').catch(() => null),
@@ -107,7 +93,7 @@ export function PagoPanel({ cobroId, monto, concepto, resumen = true, onCerrar, 
       setElegida(lista.find((m) => m.predeterminado)?.id ?? lista[0]?.id ?? 'nueva')
       setEtapa('elegir')
     })
-  }, [])
+  }, [abierto, cobroId])
 
   // Si el resultado quedó en el aire, la IPN de Izipay todavía puede confirmarlo.
   useEffect(() => {
@@ -173,8 +159,8 @@ export function PagoPanel({ cobroId, monto, concepto, resumen = true, onCerrar, 
   }
 
   return (
-    <>
-      {resumen && etapa !== 'pagado' && (
+    <Dialogo abierto={abierto} titulo="Pagar suscripción" onCerrar={onCerrar} ancho="max-w-md">
+      {etapa !== 'pagado' && (
         <div className="mb-5 rounded-[9px] bg-surface-container-low p-4 ring-1 ring-outline-variant">
           <p className="text-sm text-on-surface-variant">{concepto}</p>
           <p className="mt-1 text-2xl font-bold tracking-tight">{soles(monto)}</p>
@@ -271,6 +257,6 @@ export function PagoPanel({ cobroId, monto, concepto, resumen = true, onCerrar, 
           Izipay aún no nos confirma el resultado. No vuelvas a pagar: esta ventana se actualizará sola y también te avisaremos por correo.
         </Aviso>
       )}
-    </>
+    </Dialogo>
   )
 }

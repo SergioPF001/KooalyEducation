@@ -92,8 +92,6 @@ Se ingresa con correo y contraseña o con **Continuar con Google**. Ese botón a
 
 ### Del registro a los portales en línea
 
-> **Compra directa.** Los planes Mensual y Anual se compran desde la web sin esperar una aprobación: landing → carrito (`/carrito`) → checkout (`/panel/checkout`) → pago. El checkout crea la cuenta, la suscripción y su primer cobro, y sigue en el paso 4. Los precios que se cobran están en `empresa/api/src/compras/catalogo.ts` y los que se muestran en `empresa/landing/src/planes.ts`; una prueba comprueba que coinciden. El plan Personalizado sigue el camino de la solicitud:
-
 1. **Registro.** El cliente crea su cuenta con correo y contraseña.
 2. **Solicitud.** Completa el formulario de su institución en cinco pasos: tipo (colegio, instituto, universidad o academia) y datos de la institución; encargados; si tiene dominio institucional y RUC (validado con su dígito verificador; sin RUC no se puede integrar el cobro de pensiones en línea); si viene de otro proveedor; plan de interés y datos de contacto. Se guarda como borrador en cada paso.
 3. **Revisión.** La solicitud queda *en revisión*. Un asesor la toma, contacta al cliente por WhatsApp o correo, deja notas internas y puede:

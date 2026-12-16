@@ -296,8 +296,9 @@ export class PagosService {
                 actualizado_en = now() WHERE id = $1`,
         [orden.id, transaccion, resumen],
       );
-      /* Cambió de plan y pagó en una pestaña vieja: el dinero entró, pero ese
-         cobro ya no existe. No se da nada por pagado; el equipo lo resuelve. */
+      /* El equipo anuló el cobro mientras el cliente tenía el formulario
+         abierto: el dinero entró, pero ya no hay qué pagar. No se da nada por
+         pagado; el equipo lo resuelve. */
       const cobrado = await tx.uno<{ estado: string; suscripcion_id: string; nombre_institucion: string }>(
         `SELECT c.estado, c.suscripcion_id, s.nombre_institucion
            FROM cobros c JOIN suscripciones s ON s.id = c.suscripcion_id WHERE c.id = $1`,
@@ -305,7 +306,7 @@ export class PagosService {
       );
       if (cobrado?.estado === 'anulado') {
         this.log.error(`Orden ${orden.orden_id} pagada sobre un cobro anulado (${orden.cobro_id})`);
-        const texto = `Izipay cobró S/ ${orden.monto.toFixed(2)} de un cobro anulado (transacción ${transaccion}): aplicarlo al plan vigente o devolverlo`;
+        const texto = `Izipay cobró S/ ${orden.monto.toFixed(2)} de un cobro anulado (transacción ${transaccion}): aplicarlo al cobro vigente o devolverlo`;
         await registrarActividad(tx, {
           suscripcionId: cobrado.suscripcion_id,
           tipo: 'pago_sin_cobro',
