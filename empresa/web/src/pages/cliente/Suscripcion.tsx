@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, Building2, Check, CreditCard, Download, Extern
 import { api, mensajeAmable } from '../../lib/api'
 import { useDatos } from '../../lib/usarDatos'
 import { ESTADO_COBRO, ESTADO_SUSCRIPCION, METODO_PAGO, NOMBRE_PLAN, NOMBRE_PORTAL, diasHasta, fecha, loginDelPortal, soles, textoDias } from '../../lib/formato'
-import type { Facturacion, MetodoPago, Portal, Suscripcion } from '../../lib/tipos'
+import type { Facturacion, FormasPago, MetodoPago, Portal, Suscripcion } from '../../lib/tipos'
 import { AreaTexto, Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Ficha, Insignia, Selector, Tarjeta, unir } from '../../components/ui'
 import { Linea, Progreso } from '../../components/Seguimiento'
 import PagoDialogo, { TextoTarjeta } from '../../components/PagoDialogo'
@@ -177,6 +177,7 @@ export default function SuscripcionPagina() {
   const { id } = useParams()
   const { datos: s, cargando, error, recargar } = useDatos<Suscripcion>(`/suscripciones/${id}`)
   const metodos = useDatos<MetodoPago[]>('/metodos-pago')
+  const formas = useDatos<FormasPago>('/formas-pago')
   const [pagando, setPagando] = useState<Suscripcion['cobros'][number] | null>(null)
   const [dialogo, setDialogo] = useState<'facturacion' | 'cancelar' | null>(null)
   const [reanudando, setReanudando] = useState(false)
@@ -305,7 +306,7 @@ export default function SuscripcionPagina() {
               ]}
             />
           </Tarjeta>
-          <Tarjeta titulo="Método de pago" icono={ic(CreditCard)}>
+          {(formas.datos?.guardarTarjeta || tarjeta) && <Tarjeta titulo="Método de pago" icono={ic(CreditCard)}>
             {tarjeta ? (
               <div className="flex items-center gap-3">
                 <CreditCard size={20} strokeWidth={2} className="shrink-0 text-on-surface-variant" />
@@ -317,7 +318,7 @@ export default function SuscripcionPagina() {
             <Link to="/facturacion" className="mt-4 inline-flex text-sm font-semibold underline decoration-on-surface/30 underline-offset-2 hover:decoration-on-surface">
               {tarjeta ? 'Administrar tarjetas' : 'Agregar una tarjeta'}
             </Link>
-          </Tarjeta>
+          </Tarjeta>}
           <Tarjeta
             titulo="Datos de facturación"
             icono={ic(Building2)}

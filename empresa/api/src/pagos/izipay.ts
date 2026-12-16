@@ -123,11 +123,12 @@ export async function formTokenIzipay(
 }
 
 /**
- * El formToken de un pago, ofreciendo guardar la tarjeta. Guardarlas es una
- * opción que Izipay activa por tienda: sin ella rechaza el pedido entero, y se
- * repite como un pago simple en vez de dejar al cliente sin poder pagar.
+ * El formToken de un pago. Ofrece guardar la tarjeta solo si la tienda puede
+ * cobrarla después; si aun así Izipay lo rechaza, se repite como un pago simple
+ * en vez de dejar al cliente sin poder pagar.
  */
 export async function formTokenDePago(config: Config, cuerpo: Record<string, unknown>): Promise<string> {
+  if (!config.tarjetasGuardadas) return formTokenIzipay(config, 'Charge/CreatePayment', cuerpo);
   try {
     return await formTokenIzipay(config, 'Charge/CreatePayment', {
       ...cuerpo,

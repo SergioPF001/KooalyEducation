@@ -87,6 +87,11 @@ export const esquema = z
      * cualquier cliente daría su suscripción por pagada sin pagar.
      */
     IZIPAY_CUENTAS_PRUEBA: z.string().optional(),
+    /**
+     * `true` cuando Izipay active en la tienda el pago con token. Sin ese permiso
+     * deja guardar la tarjeta pero rechaza cobrarla (PSP_610), así que no se ofrece.
+     */
+    IZIPAY_TARJETAS_GUARDADAS: booleano.default(false),
   })
   .superRefine((c, ctx) => {
     if (
@@ -163,6 +168,8 @@ export type Config = z.infer<typeof esquema> & {
   izipayEnPrueba: boolean;
   claveCifrado: string;
   cuentasPrueba: string[];
+  /** Los clientes pueden guardar su tarjeta y pagar con ella. */
+  tarjetasGuardadas: boolean;
 };
 
 let cache: Config | null = null;
@@ -185,6 +192,8 @@ export function leerConfig(): Config {
     claveCifrado: c.CIFRADO_CLAVE ?? 'solo-para-desarrollo-sin-datos-reales',
     izipayEnPrueba: c.PAGOS_MODO === 'izipay' && esDePrueba(c.IZIPAY_CONTRASENA ?? ''),
     cuentasPrueba: lista(c.IZIPAY_CUENTAS_PRUEBA).map((x) => x.toLowerCase()),
+    tarjetasGuardadas:
+      c.PAGOS_MODO === 'simulado' || (c.PAGOS_MODO === 'izipay' && c.IZIPAY_TARJETAS_GUARDADAS),
   };
   return cache;
 }

@@ -138,6 +138,8 @@ export class PagosService {
     if (cobro.estado !== 'pendiente') throw new ConflictException('Ese cobro ya no está pendiente');
     if (modoDePago(this.config, usuario.email) === 'inactivo')
       throw new ConflictException('El pago en línea todavía no está disponible');
+    if (!this.config.tarjetasGuardadas)
+      throw new ConflictException('Por ahora no se puede pagar con una tarjeta guardada: escribe sus datos');
     const tarjeta = await this.metodos.propia(metodoId, usuario.id);
     if (this.config.PAGOS_MODO === 'simulado') {
       if (this.config.esProduccion) throw new NotFoundException('No disponible');

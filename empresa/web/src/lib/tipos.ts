@@ -135,6 +135,8 @@ export interface FormasPago {
   yape: { numero: string; titular: string } | null
   plin: { numero: string; titular: string } | null
   cuentas: { banco: string; numero: string; cci?: string; titular: string }[]
+  /** La tienda de Izipay puede cobrar tarjetas guardadas: si no, no se ofrece guardarlas. */
+  guardarTarjeta: boolean
 }
 
 export type Portal = 'alumnos' | 'profesores' | 'padres' | 'admin'

@@ -53,6 +53,15 @@ describe('modoDePago', () => {
   });
 });
 
+describe('tarjetas guardadas', () => {
+  it('no se ofrecen hasta que Izipay active el pago con token', () => {
+    const leer = (extra: Record<string, string>) =>
+      esquema.parse({ ...base, ...claves('prod'), ...extra }).IZIPAY_TARJETAS_GUARDADAS;
+    expect(leer({})).toBe(false);
+    expect(leer({ IZIPAY_TARJETAS_GUARDADAS: 'true' })).toBe(true);
+  });
+});
+
 describe('base de datos en producción', () => {
   it('exige un rol propio para la API, distinto del dueño, y la clave de cifrado', () => {
     expect(errores({ ...claves('prod'), DB_USER: 'dueno' })[0]).toMatch(/dueña de las tablas/);

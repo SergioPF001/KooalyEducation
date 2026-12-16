@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   BadRequestException,
   Body,
   Controller,
@@ -102,6 +103,8 @@ export class MetodosPagoService {
   async iniciarRegistro(usuario: Usuario) {
     const modo = modoDePago(this.config, usuario.email);
     if (modo !== 'izipay') return { modo };
+    if (!this.config.tarjetasGuardadas)
+      throw new ConflictException('Por ahora no se pueden guardar tarjetas');
     const ordenId = randomUUID();
     const formToken = await formTokenIzipay(this.config, 'Charge/CreateToken', {
       currency: 'PEN',

@@ -87,7 +87,8 @@ export default function PagoDialogo({ cobroId, monto, concepto, abierto, onCerra
     void Promise.all([
       api<MetodoPago[]>('/metodos-pago').catch(() => [] as MetodoPago[]),
       api<FormasPago>('/formas-pago').catch(() => null),
-    ]).then(([lista, medios]) => {
+    ]).then(([guardadas, medios]) => {
+      const lista = medios?.guardarTarjeta ? guardadas : []
       setTarjetas(lista)
       setFormas(medios)
       setElegida(lista.find((m) => m.predeterminado)?.id ?? lista[0]?.id ?? 'nueva')

@@ -3,7 +3,7 @@ import { Building2, CircleDollarSign, CreditCard, Download, FileText, FlaskConic
 import { api, mensajeAmable } from '../lib/api'
 import { useDatos } from '../lib/usarDatos'
 import { fecha, METODO_PAGO, numeroComprobante, soles } from '../lib/formato'
-import type { Comprobante, MetodoPago } from '../lib/tipos'
+import type { Comprobante, FormasPago, MetodoPago } from '../lib/tipos'
 import { Aviso, Boton, Campo, Cargando, Dialogo, Encabezado, Insignia, Metrica, Selector, Tarjeta, Vacio, unir } from '../components/ui'
 import FormularioIzipay, { type RespuestaFormulario } from '../components/FormularioIzipay'
 import { PagoEnLineaPronto, TextoTarjeta } from '../components/PagoDialogo'
@@ -135,12 +135,15 @@ export function TablaComprobantes({ lista, equipo }: { lista: Comprobante[]; equ
 export function Facturacion() {
   const metodos = useDatos<MetodoPago[]>('/metodos-pago')
   const comprobantes = useDatos<Comprobante[]>('/facturas')
+  const formas = useDatos<FormasPago>('/formas-pago')
   const [lista, setLista] = useState<MetodoPago[] | null>(null)
   const [agregando, setAgregando] = useState(false)
   const [borrar, setBorrar] = useState<MetodoPago | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [fallo, setFallo] = useState<string | null>(null)
   const tarjetas = lista ?? metodos.datos ?? []
+  // Si ya guardó alguna, la sigue viendo para poder quitarla.
+  const conTarjetas = Boolean(formas.datos?.guardarTarjeta) || tarjetas.length > 0
 
   async function accion(clave: string, promesa: () => Promise<MetodoPago[]>) {
     setOcupado(clave)
@@ -160,7 +163,7 @@ export function Facturacion() {
 
   return (
     <>
-      <Encabezado titulo="Facturación" descripcion="Tus tarjetas guardadas y los comprobantes de cada pago." />
+      <Encabezado titulo="Facturación" descripcion={conTarjetas ? 'Tus tarjetas guardadas y los comprobantes de cada pago.' : 'Los comprobantes de cada pago.'} />
       {fallo && (
         <div className="mb-5">
           <Aviso tono="error">{fallo}</Aviso>
@@ -170,14 +173,15 @@ export function Facturacion() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metrica titulo="Total pagado" valor={soles(total)} detalle="Pagos registrados" icono={<CircleDollarSign size={20} />} tono="violeta" />
         <Metrica titulo="Comprobantes" valor={comprobantes.datos?.length ?? 0} detalle="Documentos disponibles" icono={<Receipt size={20} />} tono="azul" />
-        <Metrica titulo="Métodos de pago" valor={tarjetas.length} detalle="Tarjetas guardadas" icono={<CreditCard size={20} />} tono="naranja" />
+        {conTarjetas && <Metrica titulo="Métodos de pago" valor={tarjetas.length} detalle="Tarjetas guardadas" icono={<CreditCard size={20} />} tono="naranja" />}
         <Metrica titulo="Instituciones" valor={instituciones} detalle="Con pagos registrados" icono={<Building2 size={20} />} tono="rosa" />
       </div>
 
-      <Tarjeta
+      {conTarjetas && <Tarjeta
+        className="mb-6"
         titulo="Métodos de pago"
         icono={<CreditCard size={18} strokeWidth={2} className="text-on-surface-variant" />}
-        accion={<Boton variante="secundario" icono={<Plus size={16} />} onClick={() => setAgregando(true)}>Agregar tarjeta</Boton>}
+        accion={formas.datos?.guardarTarjeta && <Boton variante="secundario" icono={<Plus size={16} />} onClick={() => setAgregando(true)}>Agregar tarjeta</Boton>}
       >
         {metodos.cargando && !metodos.datos ? (
           <Cargando />
@@ -217,9 +221,9 @@ export function Facturacion() {
             ))}
           </ul>
         )}
-      </Tarjeta>
+      </Tarjeta>}
 
-      <Tarjeta className="mt-6" titulo="Comprobantes" icono={<FileText size={18} className="text-on-surface-variant" />} accion={<span className="text-xs text-on-surface-variant">Uno por cada pago, en PDF</span>}>
+      <Tarjeta titulo="Comprobantes" icono={<FileText size={18} className="text-on-surface-variant" />} accion={<span className="text-xs text-on-surface-variant">Uno por cada pago, en PDF</span>}>
         {comprobantes.error && <Aviso tono="error">{comprobantes.error}</Aviso>}
         {comprobantes.cargando && !comprobantes.datos ? (
           <Cargando />

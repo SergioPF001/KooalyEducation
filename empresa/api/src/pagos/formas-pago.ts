@@ -103,6 +103,10 @@ export class FormasPagoService {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
+  get guardarTarjeta() {
+    return this.config.tarjetasGuardadas;
+  }
+
   async obtener(): Promise<FormasPago> {
     const fila = await this.bd.uno<{ valor: Partial<FormasPago> }>(
       `SELECT valor FROM ajustes WHERE clave = 'formas_pago'`,
@@ -187,8 +191,8 @@ export class FormasPagoController {
   constructor(private readonly formas: FormasPagoService) {}
 
   @Get('formas-pago')
-  obtener() {
-    return this.formas.obtener();
+  async obtener() {
+    return { ...(await this.formas.obtener()), guardarTarjeta: this.formas.guardarTarjeta };
   }
 
   @Roles('admin')
